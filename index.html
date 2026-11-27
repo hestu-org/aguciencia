@@ -1,0 +1,2070 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Péndulo de Ondas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap">
+<style>
+/* Layout: apuntes de clase + lámina técnica. La figura viva va sobre el papel, sin caja;
+   los controles son una hoja de datos al lado; la física, un recuadro de libro de texto
+   con figuras al margen; el montaje, una lámina con cotas y cajetín.
+   Claro = tinta sobre papel. Oscuro = tiza sobre pizarra. Un solo acento: el hilo rojo. */
+:root {
+  --paper: #f6f7f6;
+  --card: #ffffff;
+  --ink: #1b1f21;
+  --ink-2: #596166;
+  --rule: #c7cccf;
+  --rule-soft: #e3e6e7;
+  --red: #c8202e;
+  --red-soft: rgba(200, 32, 46, .08);
+  --focus: #1f5fa8;
+  /* figura 3D */
+  --floor: #eef0ef;
+  --grid: rgba(27, 31, 33, .07);
+  --grid-major: rgba(27, 31, 33, .15);
+  --outline: rgba(27, 31, 33, .72);
+  --shadow: rgba(27, 31, 33, .14);
+  --hole: #2b3033;
+  --zinc-hi: 226 229 231;
+  --zinc-lo: 146 154 160;
+  --wood-hi: 222 190 150;
+  --wood-lo: 156 118 80;
+
+  --font-text: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --font-label: "Barlow Semi Condensed", "Bahnschrift", "DIN Alternate", "Arial Narrow", sans-serif;
+
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1e2724;
+    --card: #232e2a;
+    --ink: #e7ece6;
+    --ink-2: #a3b0aa;
+    --rule: #43524c;
+    --rule-soft: #2e3a36;
+    --red: #f2867a;
+    --red-soft: rgba(242, 134, 122, .12);
+    --focus: #8ec5ff;
+    --floor: #232e2a;
+    --grid: rgba(231, 236, 230, .06);
+    --grid-major: rgba(231, 236, 230, .13);
+    --outline: rgba(231, 236, 230, .7);
+    --shadow: rgba(0, 0, 0, .32);
+    --hole: #121816;
+    --zinc-hi: 200 207 210;
+    --zinc-lo: 108 118 122;
+    --wood-hi: 166 133 98;
+    --wood-lo: 96 74 52;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1e2724;
+  --card: #232e2a;
+  --ink: #e7ece6;
+  --ink-2: #a3b0aa;
+  --rule: #43524c;
+  --rule-soft: #2e3a36;
+  --red: #f2867a;
+  --red-soft: rgba(242, 134, 122, .12);
+  --focus: #8ec5ff;
+  --floor: #232e2a;
+  --grid: rgba(231, 236, 230, .06);
+  --grid-major: rgba(231, 236, 230, .13);
+  --outline: rgba(231, 236, 230, .7);
+  --shadow: rgba(0, 0, 0, .32);
+  --hole: #121816;
+  --zinc-hi: 200 207 210;
+  --zinc-lo: 108 118 122;
+  --wood-hi: 166 133 98;
+  --wood-lo: 96 74 52;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 17px;
+  line-height: 1.55;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+a { color: inherit; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--ink); }
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* etiquetas y controles: letra de rotulación técnica */
+.label, .btn, .seg label, .ctl-head, figcaption .fig, .tl-tick, .meta, .lan, th, .cajetin, .nut-pick {
+  font-family: var(--font-label);
+}
+
+/* cabecera */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: start; }
+@media (max-width: 760px) { .top { grid-template-columns: minmax(0, 1fr); } }
+h1 {
+  margin: 0;
+  font-weight: 600;
+  font-size: clamp(38px, 6vw, 64px);
+  line-height: 1.02;
+  letter-spacing: -.015em;
+  font-variation-settings: "opsz" 60;
+  text-wrap: balance;
+}
+.standfirst {
+  margin: 14px 0 0;
+  max-width: 40em;
+  font-size: clamp(18px, 2vw, 21px);
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.lan { font-size: 14px; color: var(--ink-2); text-align: right; line-height: 1.35; }
+.lan code { display: block; font-family: var(--font-label); font-size: 17px; font-weight: 600; color: var(--ink); letter-spacing: .01em; }
+.lan button { margin-top: 6px; }
+@media (max-width: 760px) { .lan { text-align: left; } }
+
+/* figura 1 + hoja de datos */
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 28px 40px; align-items: start; }
+@media (max-width: 980px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; min-width: 0; }
+/* en escritorio la figura acompaña al lector mientras recorre los controles */
+@media (min-width: 981px) and (min-height: 760px) { .bench > figure { position: sticky; top: 16px; } }
+.fig-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.tools-right { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn[aria-pressed="true"], .btn[aria-pressed="true"]:hover { background: var(--ink); color: var(--paper); }
+#scene { display: block; width: 100%; height: clamp(320px, 56vh, 580px); touch-action: none; cursor: grab; }
+#scene.dragging { cursor: grabbing; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 15px; font-weight: 500; line-height: 1;
+  padding: 7px 11px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+}
+.btn:hover { background: var(--red-soft); }
+.btn.solid { background: var(--ink); color: var(--paper); }
+.btn.solid:hover { opacity: .88; }
+.btn svg { fill: currentColor; }
+.btn.sq { width: 32px; justify-content: center; padding-inline: 0; }
+
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 2px; }
+.seg button, .seg label {
+  font-family: var(--font-label);
+  font-size: 15px; font-weight: 500; line-height: 1;
+  padding: 7px 11px;
+  border: 0;
+  border-left: 1px solid var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+.seg > :first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 6px; }
+.timeline { position: relative; flex: 1 1 260px; min-width: 0; height: 38px; cursor: pointer; touch-action: none; }
+.timeline:focus-visible { outline-offset: 3px; }
+.tl-track { position: absolute; left: 0; right: 0; top: 26px; height: 1px; background: var(--ink); }
+.tl-fill { position: absolute; left: 0; top: 25px; height: 3px; width: 0; background: var(--red); }
+.tl-head { position: absolute; top: 18px; width: 2px; height: 17px; margin-left: -1px; background: var(--red); }
+.tl-tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 13px; line-height: 1; color: var(--ink-2); white-space: nowrap; }
+.tl-tick::after { content: ""; position: absolute; left: 50%; top: 17px; width: 1px; height: 13px; background: var(--ink); }
+.tl-end { position: absolute; top: 21px; width: 1px; height: 11px; background: var(--ink); }
+
+figcaption { margin-top: 10px; font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 46em; }
+figcaption .fig { font-weight: 600; color: var(--ink); letter-spacing: .01em; }
+.live { color: var(--ink); font-variant-numeric: tabular-nums; }
+.hint { font-style: italic; }
+
+/* hoja de datos */
+.sheetform { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+@media (min-width: 981px) { .sheetform { border-left: 1px solid var(--rule); padding-left: 28px; } }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+legend {
+  padding: 0 0 6px; margin-bottom: 4px; width: 100%;
+  font-weight: 600; font-size: 19px;
+  border-bottom: 2px solid var(--ink);
+}
+.ctl { display: grid; gap: 5px; }
+.ctl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 16px; }
+.ctl-head label, .ctl-head .lbl { font-weight: 500; }
+.ctl output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.note { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.num { color: var(--red); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.warn { color: var(--red); font-weight: 600; }
+
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 22px; margin: 0;
+  background: transparent; cursor: pointer;
+  --fill: 50%;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  background: linear-gradient(to bottom, transparent 1px, var(--ink) 1px, var(--ink) 2px, transparent 2px),
+              linear-gradient(to right, var(--red) var(--fill), transparent var(--fill));
+}
+input[type="range"]::-moz-range-track { height: 1px; background: var(--ink); }
+input[type="range"]::-moz-range-progress { height: 3px; background: var(--red); }
+/* el tirador es una tuerca */
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 16px; margin-top: -6.5px; border: 0;
+  background: radial-gradient(circle, var(--paper) 0 3px, var(--ink) 3.6px);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 16px; border: 0; border-radius: 0;
+  background: radial-gradient(circle, var(--paper) 0 3px, var(--ink) 3.6px);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+input[type="range"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* selector de tuercas dibujadas a escala */
+.nut-pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.nut-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.nut-pick label { display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; cursor: pointer; color: var(--ink-2); font-size: 14px; font-weight: 500; }
+.nut-pick label svg { width: 44px; height: 44px; }
+.nut-pick label:hover { background: var(--red-soft); }
+.nut-pick input:checked + label { color: var(--ink); box-shadow: inset 0 -3px 0 var(--red); }
+.nut-pick input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -2px; }
+.setup-pick { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.setup-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.setup-pick label { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 8px; padding: 8px 6px; cursor: pointer; font-family: var(--font-label); font-size: 15px; font-weight: 500; line-height: 1.2; color: var(--ink-2); }
+.setup-pick label svg { width: 40px; height: 40px; }
+.setup-pick label:hover { background: var(--red-soft); }
+.setup-pick input:checked + label { color: var(--ink); box-shadow: inset 0 -3px 0 var(--red); }
+.setup-pick input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -2px; }
+.mode-pick { display: grid; grid-template-columns: 1fr 1fr; }
+.slot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.slots button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.check { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-label); font-size: 15px; font-weight: 500; cursor: pointer; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--red); }
+@media (max-width: 639px) { figure.comparing #scene { height: clamp(520px, 88vh, 780px); } }
+.mode-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.mode-pick label { text-align: center; }
+.mode-pick label:first-of-type { border-left: 0; }
+.mode-pick input:checked + label { background: var(--ink); color: var(--paper); }
+.mode-pick input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -3px; }
+.facts { display: grid; gap: 3px; margin: 2px 0 0; font-size: 15px; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dotted var(--rule); padding-bottom: 3px; }
+.facts dt { color: var(--ink-2); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* dibujos SVG */
+.dw { display: block; width: 100%; height: auto; overflow: visible; }
+.dw * { vector-effect: non-scaling-stroke; }
+.dw text { font-family: var(--font-label); fill: var(--ink); stroke: none; }
+.dw .t-dim { fill: var(--ink-2); }
+.dw .t-red { fill: var(--red); }
+.dw .ln { stroke: var(--ink); stroke-width: 1.1; fill: none; }
+.dw .ln-thin { stroke: var(--ink); stroke-width: .6; fill: none; }
+.dw .ln-hidden { stroke: var(--ink); stroke-width: .7; fill: none; stroke-dasharray: 3 2; }
+.dw .ln-center { stroke: var(--ink-2); stroke-width: .6; fill: none; stroke-dasharray: 9 2.5 1.5 2.5; }
+.dw .part { stroke: var(--ink); stroke-width: 1.1; fill: var(--card); }
+.dw .nutf { stroke: var(--ink); stroke-width: 1.1; fill: rgb(var(--zinc-hi)); }
+.dw .thread { stroke: var(--red); stroke-width: 1.2; fill: none; }
+.dw .ink { fill: var(--ink); stroke: none; }
+.dw .redfill { fill: var(--red); stroke: none; }
+.dw .hatch { stroke: var(--ink); stroke-width: .5; }
+.dw .paper { fill: var(--paper); stroke: none; }
+.dw .ballp { stroke: var(--ink); stroke-width: 1; }
+
+/* recuadro de física */
+.card {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--ink);
+  border-top-width: 4px;
+}
+.card-head { padding: 22px clamp(18px, 3vw, 36px) 18px; border-bottom: 1px solid var(--rule); }
+.card h2, .lamina h2 {
+  margin: 0;
+  font-weight: 600;
+  font-size: clamp(28px, 3.4vw, 36px);
+  line-height: 1.1;
+  font-variation-settings: "opsz" 48;
+  text-wrap: balance;
+}
+.card-sub { margin: 8px 0 0; color: var(--ink-2); max-width: 44em; }
+.rows { display: flex; flex-direction: column; }
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  gap: 18px 40px;
+  padding: 24px clamp(18px, 3vw, 36px);
+  border-bottom: 1px solid var(--rule-soft);
+}
+.row:last-child { border-bottom: 0; }
+@media (max-width: 860px) { .row { grid-template-columns: minmax(0, 1fr); } }
+.row > div { min-width: 0; }
+.row h3 { margin: 0 0 8px; font-size: 21px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.row p { margin: 0 0 10px; max-width: 36em; }
+.row p:last-child { margin-bottom: 0; }
+.row ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 36em; }
+.row li::marker { color: var(--red); }
+.margin { font-size: 15.5px; color: var(--ink-2); }
+.margin figcaption { margin-top: 6px; font-size: 14.5px; }
+.m { font-family: var(--font-text); white-space: nowrap; }
+.m i, .eq i { font-style: italic; }
+.eq {
+  margin: 4px 0 14px;
+  font-size: 21px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow-x: auto;
+  color: var(--ink);
+}
+.eq:last-child { margin-bottom: 0; }
+.eq-label { display: block; font-family: var(--font-label); font-size: 14px; color: var(--ink-2); margin-bottom: 2px; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .88em; line-height: 1.15; margin: 0 2px; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px 1px; }
+.frac > span:last-child { padding: 1px 3px 0; }
+.big { font-size: 1.6em; line-height: 0; vertical-align: -.1em; font-weight: 300; }
+.rad { border-top: 1px solid currentColor; padding: 1px 2px 0; }
+.aside-note { border-left: 2px solid var(--red); padding-left: 12px; }
+
+/* lámina de montaje */
+.lamina { min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.lamina-head { border-bottom: 2px solid var(--ink); padding-bottom: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 24px; }
+.lamina-head p { margin: 0; color: var(--ink-2); }
+.drawing { border: 1px solid var(--ink); background: var(--card); }
+.drawing-scroll { overflow-x: auto; }
+.drawing-scroll svg { min-width: 640px; padding: 12px; }
+.cajetin {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  border-top: 1px solid var(--ink);
+}
+.cajetin div { padding: 6px 10px 8px; border-left: 1px solid var(--ink); border-top: 1px solid var(--rule-soft); margin-left: -1px; margin-top: -1px; }
+.cajetin span { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.cajetin b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 28px 44px; }
+.howto section { min-width: 0; }
+.howto h3 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
+.howto ul, .howto ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; }
+.howto ol li::marker { font-family: var(--font-label); font-weight: 600; }
+.howto p { margin: 0 0 10px; }
+.table-tools { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; }
+.table-tools h3 { margin: 0; font-size: 20px; font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums lining-nums; }
+th, td { padding: 6px 14px; text-align: right; white-space: nowrap; }
+th { font-size: 14.5px; font-weight: 600; vertical-align: bottom; border-bottom: 2px solid var(--ink); }
+td { font-size: 16.5px; border-bottom: 1px solid var(--rule-soft); }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+tbody tr:hover td { background: var(--red-soft); }
+td.key { color: var(--red); font-weight: 600; }
+td.paint { text-align: left; }
+.sw { display: inline-block; width: .8em; height: .8em; border-radius: 50%; border: 1px solid var(--ink); vertical-align: -.06em; margin: 0 5px 0 0; }
+td.paint .sw:nth-of-type(2) { margin-left: 2px; }
+
+footer { font-size: 14.5px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 6px; max-width: 60em; }
+footer p { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Péndulo de ondas</h1>
+      <p class="standfirst"><span data-f="N">15</span> <span data-f="standBob">tuercas colgadas de hilo de coser</span>, cada una un poco más corta que la anterior. Ninguna toca a otra y aun así forman ondas, serpientes y filas que se deshacen y vuelven a alinearse cada <span data-f="gammaLong">60 segundos</span>.</p>
+    </div>
+    <div class="lan" id="lan" hidden>
+      Ábrelo en otro dispositivo de la misma red:
+      <code id="lan-url"></code>
+      <button class="btn" id="lan-copy" type="button">Copiar dirección</button>
+    </div>
+  </header>
+
+  <div class="bench">
+    <figure>
+      <div class="fig-tools">
+        <div class="seg" role="group" aria-label="Vista">
+          <button type="button" data-view="iso" aria-pressed="true">3D</button>
+          <button type="button" data-view="end" aria-pressed="false">Extremo</button>
+          <button type="button" data-view="top" aria-pressed="false">Arriba</button>
+          <button type="button" data-view="front" aria-pressed="false">Frente</button>
+          <button type="button" data-view="side" aria-pressed="false" title="Mirando a lo largo de la barra, perpendicular a las vistas de arriba y de frente">Perfil</button>
+        </div>
+        <div class="tools-right">
+          <button class="btn" type="button" id="wood-ghost" aria-pressed="false" title="Deja ver los péndulos y los hilos que quedan detrás de la barra y los postes">Madera transparente</button>
+          <div class="seg" role="group" aria-label="Zoom">
+            <button type="button" id="zoom-out" aria-label="Alejar">−</button>
+            <button type="button" id="zoom-in" aria-label="Acercar">+</button>
+          </div>
+        </div>
+      </div>
+      <canvas id="scene" aria-label="Vista 3D del péndulo de ondas. Arrastra para girar la vista."></canvas>
+      <div class="transport">
+        <button class="btn solid" id="play" type="button">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path id="icon-pause" d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"/><path id="icon-play" d="M4 2v12l10-6z" hidden/></svg>
+          <span id="play-label">Pausa</span>
+        </button>
+        <button class="btn" id="release" type="button" title="Vuelve a t = 0 y suelta todos los péndulos a la vez">Soltar de nuevo</button>
+        <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Momento dentro del ciclo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="tl-track"></div>
+          <span class="tl-end" style="left:0"></span><span class="tl-end" style="right:0"></span>
+          <div class="tl-fill" id="tl-fill"></div>
+          <div class="tl-head" id="tl-head"></div>
+        </div>
+      </div>
+      <figcaption>
+        <span class="fig">Fig. 1.</span> <span class="live" id="ro-line">t = 0,0 s, ciclo 1. Todas en fase.</span>
+        <span class="hint">Arrastra para girar; pellizca o usa Ctrl + rueda para acercar. Las marcas de la línea de tiempo señalan Γ/4, Γ/3, Γ/2…</span>
+      </figcaption>
+    </figure>
+
+    <form class="sheetform" id="rail" aria-label="Parámetros" onsubmit="return false">
+      <fieldset>
+        <legend>Montaje</legend>
+        <div class="slot-row">
+          <div class="seg slots" role="group" aria-label="Montaje que editas">
+            <button type="button" data-slot="0" aria-selected="true">Montaje A</button>
+            <button type="button" data-slot="1" aria-selected="false">Montaje B</button>
+          </div>
+          <label class="check" for="compare"><input type="checkbox" id="compare"> Ver los dos a la vez</label>
+        </div>
+        <div class="setup-pick" role="radiogroup" aria-label="Peso del montaje">
+          <input type="radio" name="setup" id="setup-nut" value="nut" checked><label for="setup-nut"><svg class="dw" viewBox="0 0 40 40" aria-hidden="true"><polygon class="nutf" points="35,20 27.5,33 12.5,33 5,20 12.5,7 27.5,7"/><circle class="paper" cx="20" cy="20" r="6"/><circle class="ln" cx="20" cy="20" r="6"/></svg><span>Tuercas e hilo de coser</span></label>
+          <input type="radio" name="setup" id="setup-ball" value="ball"><label for="setup-ball"><svg class="dw" viewBox="0 0 40 40" aria-hidden="true"><path class="ballp" fill="#d63a2f" d="M7 23 A13 13 0 0 1 33 23 Z"/><path class="ballp" fill="#26282b" d="M7 23 A13 13 0 0 0 33 23 Z"/><circle class="ln" cx="20" cy="7" r="2.3"/></svg><span>Pelotas de golf pintadas</span></label>
+        </div>
+        <p class="note" data-setup="ball" hidden>Como el «<a href="https://otos3.blogspot.com/2013/10/pendol-dones.html" target="_blank" rel="noopener">Pèndol d’ones</a>» de Joan Olivares: pelotas de golf cada 6 cm, colgadas de dos hilos. Arriba, rojo, verde y azul alternos; abajo, negro y amarillo.</p>
+        <p class="note">A y B tienen cada uno su peso y sus valores; los controles de abajo cambian el que esté elegido. Al comparar se sueltan a la vez, uno al lado del otro.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Diseño</legend>
+        <div class="ctl">
+          <div class="ctl-head"><label for="n-pend">Número de péndulos</label><output id="n-pend-out" for="n-pend">15</output></div>
+          <input type="range" id="n-pend" min="3" max="30" step="1" value="15">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="cycle">Ciclo del patrón, Γ</label><output id="cycle-out" for="cycle">60 s</output></div>
+          <input type="range" id="cycle" min="20" max="180" step="5" value="60">
+          <p class="note">Lo que tardan en volver a alinearse todas.</p>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="lmax">Péndulo más largo</label><output id="lmax-out" for="lmax">34,5 cm</output></div>
+          <input type="range" id="lmax" min="10" max="80" step="0.5" value="34.5">
+          <p class="note" id="lmax-note"></p>
+        </div>
+        <dl class="facts">
+          <div><dt>Oscilaciones en Γ</dt><dd data-f="oscRange">51 → 65</dd></div>
+          <div><dt>Longitudes</dt><dd data-f="LRange">343,8 → 211,6 mm</dd></div>
+          <div><dt>Periodos</dt><dd data-f="TRange">1,176 → 0,923 s</dd></div>
+        </dl>
+      </fieldset>
+
+      <fieldset>
+        <legend><span data-f="legendBob">Tuercas e hilo</span></legend>
+        <div class="ctl" data-setup="nut">
+          <div class="ctl-head"><span class="lbl" id="nut-lbl">Tuerca DIN 934, a escala</span></div>
+          <div class="nut-pick" role="radiogroup" aria-labelledby="nut-lbl" id="nut-pick"></div>
+          <p class="note" id="nut-note"></p>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="spacing">Separación entre <span data-f="bobs">tuercas</span>, s</label><output id="spacing-out" for="spacing">3,0 cm</output></div>
+          <input type="range" id="spacing" min="1.5" max="8" step="0.1" value="4">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="spread">Apertura de la V, d</label><output id="spread-out" for="spread">3 cm</output></div>
+          <input type="range" id="spread" min="1" max="20" step="0.5" value="3">
+          <p class="note" id="spread-note"></p>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="err">Error de montaje</label><output id="err-out" for="err">exacto</output></div>
+          <input type="range" id="err" min="0" max="5" step="0.1" value="0">
+          <p class="note" id="err-note"></p>
+          <div><button class="btn" id="reroll" type="button">Rehacer montaje</button></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lanzamiento</legend>
+        <div class="ctl">
+          <div class="ctl-head"><span class="lbl" id="mode-lbl">Cómo se sueltan</span></div>
+          <div class="seg mode-pick" role="radiogroup" aria-labelledby="mode-lbl">
+            <input type="radio" name="mode" id="mode-ruler" value="ruler" checked><label for="mode-ruler">Con un listón</label>
+            <input type="radio" name="mode" id="mode-angle" value="angle"><label for="mode-angle">Mismo ángulo</label>
+          </div>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="amp">Amplitud inicial</label><output id="amp-out" for="amp">8°</output></div>
+          <input type="range" id="amp" min="2" max="35" step="1" value="8">
+          <p class="note" id="amp-note"></p>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="tau">Rozamiento, τ</label><output id="tau-out" for="tau">180 s</output></div>
+          <input type="range" id="tau" min="0" max="11" step="1" value="6">
+          <p class="note" id="tau-note"></p>
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="speed">Velocidad de la simulación</label><output id="speed-out" for="speed">×1</output></div>
+          <input type="range" id="speed" min="0" max="8" step="1" value="4">
+        </div>
+      </fieldset>
+    </form>
+  </div>
+
+  <article class="card" aria-labelledby="phys-title">
+    <header class="card-head">
+      <h2 id="phys-title">La física</h2>
+      <p class="card-sub">Qué está pasando y qué cambia por hacerlo con <span data-f="setupPhrase">tuercas e hilo de coser</span>. Los <span class="num">valores en rojo</span> salen del montaje <span data-f="slot">A</span>.</p>
+    </header>
+    <div class="rows">
+      <section class="row">
+        <div>
+          <h3>Ninguna <span data-f="bob">tuerca</span> empuja a otra</h3>
+          <p>Cada <span data-f="bob">tuerca</span> cuelga de su propio hilo y oscila a su propio ritmo. No hay muelles ni hilos que las unan, así que ninguna onda viaja de una a otra.</p>
+          <p>Lo que se ve es la diferencia de fase entre vecinas, que cambia poco a poco. Es el mismo efecto que hace que una rueda filmada parezca girar hacia atrás: la fila «muestrea» una onda continua en los puntos donde hay <span data-f="bobs">tuercas</span>.</p>
+        </div>
+        <div class="margin aside-note">
+          <p>Harvard atribuye el aparato original a Ernst Mach, que lo construyó en Praga hacia 1867. En checo aún se llama <i>Machův vlnostroj</i>, la máquina de ondas de Mach.</p>
+        </div>
+      </section>
+
+      <section class="row">
+        <div>
+          <h3>La receta de las longitudes</h3>
+          <p>En oscilaciones pequeñas, el periodo de un péndulo solo depende de su longitud. La masa no aparece en la fórmula, así que da igual que el peso sea una tuerca de 2 g o una pelota de golf de 46 g.</p>
+          <p>Se elige un tiempo Γ y se pide que el péndulo <span class="m"><i>n</i></span> (de 0 a <span class="m"><i>N</i> − 1</span>) dé exactamente <span class="m"><i>K</i> + <i>n</i></span> oscilaciones en ese tiempo. Con Γ = <span class="num" data-f="gamma">60 s</span> y <span class="m"><i>K</i></span> = <span class="num" data-f="K">51</span>, la más larga mide <span class="num" data-f="Lmax">343,8 mm</span> y la más corta, que da <span class="num" data-f="Kmax">65</span> oscilaciones, <span class="num" data-f="Lmin">211,6 mm</span>.</p>
+        </div>
+        <div class="margin">
+          <span class="eq-label">Periodo</span>
+          <div class="eq"><i>T</i> = 2π<span class="big">√</span><span class="rad"><i>L</i> / <i>g</i></span></div>
+          <span class="eq-label">Condición de diseño y longitud</span>
+          <div class="eq"><i>T<sub>n</sub></i> = <span class="frac"><span>Γ</span><span><i>K</i> + <i>n</i></span></span>&nbsp;&nbsp;⟹&nbsp;&nbsp;<i>L<sub>n</sub></i> = <i>g</i><span class="big">(</span><span class="frac"><span>Γ</span><span>2π(<i>K</i> + <i>n</i>)</span></span><span class="big">)</span><sup>2</sup></div>
+        </div>
+      </section>
+
+      <section class="row">
+        <div>
+          <h3>De dónde salen las ondas</h3>
+          <p>El ángulo del péndulo <span class="m"><i>n</i></span> es <span class="m"><i>θ<sub>n</sub></i>(<i>t</i>) = <i>θ</i><sub>0</sub> cos(2π(<i>K</i> + <i>n</i>)<i>t</i>/Γ)</span>. Entre dos vecinos la fase difiere en <span class="m">Δ<i>φ</i> = 2π<i>t</i>/Γ</span>, igual para todas las parejas y cada vez mayor.</p>
+          <p>Por eso la fila dibuja una onda cada vez más corta. A Γ/4 la posición se repite cada cuatro <span data-f="bobs">tuercas</span> y se ven cuatro grupos; a Γ/3, tres; a Γ/2 las alternas van en contrafase y se ven dos filas. A <span class="m"><i>t</i> = Γ</span> la diferencia es una vuelta entera y todas vuelven a estar en línea.</p>
+          <p data-setup="ball" hidden>Las pelotas pintadas lo hacen visible: el color de arriba se repite cada tres y el de abajo cada dos. A Γ/3 y 2Γ/3 cada grupo enseña arriba un solo color; a Γ/2 una fila es negra y la otra amarilla.</p>
+        </div>
+        <figure class="margin">
+          <div id="fig-patterns"></div>
+          <figcaption><span class="fig">Fig. 2.</span> Vistas desde arriba, calculadas para el diseño actual.</figcaption>
+        </figure>
+      </section>
+
+      <section class="row">
+        <div>
+          <h3 data-setup="nut">Por qué tuercas e hilo de coser</h3>
+          <h3 data-setup="ball" hidden>Pelotas de golf pintadas</h3>
+          <ul>
+            <li data-setup="nut"><b>La masa está en la tuerca.</b> Un metro de hilo de poliéster pesa unos 0,03 g. El de cada péndulo pesa ≈<span class="num" data-f="threadMass">0,02 g</span>, el <span class="num" data-f="threadRatio">0,4 %</span> de una tuerca <span data-f="nut">M8</span> de ≈<span class="num" data-f="mass">5,4 g</span>, y el modelo de péndulo simple funciona bien.</li>
+            <li data-setup="nut"><b>Densa y compacta.</b> El acero tiene 7,85 g/cm³: mucha inercia en poco volumen. El aire la frena poco y el balanceo dura minutos.</li>
+            <li data-setup="nut"><b>Colgada en V.</b> El hilo baja de un apoyo, atraviesa el agujero de la tuerca y sube a otro apoyo separado <span class="m"><i>d</i></span>. Así la tuerca oscila alrededor de la línea que une los dos apoyos y no da vueltas sobre sí misma. La longitud que cuenta es la vertical de la barra al centro de la tuerca, no la del hilo.</li>
+            <li data-setup="ball" hidden><b>Colores que delatan los grupos.</b> La mitad de arriba alterna rojo, verde y azul, así que se repite cada tres pelotas; la de abajo alterna negro y amarillo, y se repite cada dos. Cuando la fila se parte en tres grupos, a Γ/3 y 2Γ/3, cada grupo enseña arriba un solo color. Cuando se parte en dos filas, a Γ/2, una es negra y la otra amarilla.</li>
+            <li data-setup="ball" hidden><b>Mucha masa.</b> Una pelota de golf pesa ≈<span class="num" data-f="mass">45,9 g</span>. El hilo de cada péndulo pesa ≈<span class="num" data-f="threadMass">0,03 g</span>, el <span class="num" data-f="threadRatio">0,1 %</span>, y el modelo de péndulo simple funciona muy bien.</li>
+            <li data-setup="ball" hidden><b>Colgada de una armella.</b> En lo alto de cada pelota se enrosca una armella y el hilo pasa por ella en V hacia dos apoyos separados <span class="m"><i>d</i></span>. El blog la deja a medio enroscar: girándola se afina la longitud. La que cuenta es la vertical de la barra al centro de la pelota.</li>
+            <li><b>La V, más estrecha que la separación.</b> Si <span class="m"><i>d</i></span> es mayor que la distancia <span class="m"><i>s</i></span> entre <span data-f="bobs">tuercas</span>, los hilos de vecinas se cruzan. Como todas las V giran alrededor de la misma línea, dos hilos cruzados se encuentran en cuanto sus <span data-f="bobs">tuercas</span> pasan por el mismo ángulo, y no pueden atravesarse: uno dobla al otro y los dos péndulos quedan unidos por la rigidez del hilo tenso. La simulación lo incluye. Con <span class="m"><i>d</i> &gt; <i>s</i></span> las <span data-f="bobs">tuercas</span> se arrastran unas a otras, se mueven casi en bloque y las ondas no llegan a formarse. Con <span class="m"><i>d</i> &lt; <i>s</i></span> no se cruza ningún hilo.</li>
+            <li><b>No es un punto.</b> La <span data-f="bob">tuerca</span> es un péndulo físico, <span class="m"><i>T</i> = 2π√((<i>L</i>² + <i>k</i>²)/(<i>gL</i>))</span>, con <span class="m"><i>k</i></span> ≈ <span class="num" data-f="k">5,4 mm</span> su radio de giro <span data-f="kWhere">alrededor del agujero</span>. En el péndulo más corto alarga el periodo <span class="num" data-f="ppm">323 ppm</span>; poco, y la lámina de montaje ya lo corrige.</li>
+          </ul>
+        </div>
+        <figure class="margin">
+          <div id="fig-detail"></div>
+          <figcaption><span class="fig">Fig. 3.</span> <span data-setup="nut">Péndulo 1 en alzado y perfil, con el hilo interrumpido para que quepa. El agujero roscado se dibuja como manda la norma: círculo del núcleo y tres cuartos de circunferencia exterior.</span><span data-setup="ball" hidden>Pelota 1 en alzado y perfil, con el hilo interrumpido para que quepa. Arriba, la armella por la que pasa el hilo.</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="row">
+        <div>
+          <h3>Cuánta precisión hace falta</h3>
+          <p>Al acabar el ciclo, la <span data-f="bob">tuerca</span> más corta ha dado <span class="num" data-f="Kmax">65</span> oscilaciones y en cada una arrastra el mismo error relativo. Para que el desfase final no pase de una décima de oscilación, cada longitud debe quedar a <span class="num" data-f="tol">±0,65 mm</span> de su valor.</p>
+          <p>Lo que estropea el patrón son los errores distintos en cada péndulo; pruébalo con «Error de montaje». Un error igual en todos, como medir siempre hasta el borde de la <span data-f="bob">tuerca</span> en vez de hasta su centro, casi solo retrasa unos segundos la realineación.</p>
+        </div>
+        <div class="margin">
+          <span class="eq-label">Error de longitud → error de periodo</span>
+          <div class="eq"><span class="frac"><span>Δ<i>T</i></span><span><i>T</i></span></span> = <span class="frac"><span>Δ<i>L</i></span><span>2<i>L</i></span></span></div>
+          <span class="eq-label">Tolerancia para 1/10 de oscilación</span>
+          <div class="eq">|Δ<i>L</i>| &lt; <span class="frac"><span>0,2 <i>L</i></span><span><i>K</i> + <i>N</i> − 1</span></span></div>
+        </div>
+      </section>
+
+      <section class="row">
+        <div>
+          <h3>Amplitud, listón y rozamiento</h3>
+          <p>La fórmula del periodo vale para ángulos pequeños; a 10° el periodo ya es un 0,2 % mayor y a 20°, un 0,8 %. Si todas las <span data-f="bobs">tuercas</span> salen con el mismo ángulo, todas se retrasan en la misma proporción y el patrón se conserva, algo más lento.</p>
+          <p>Si las sueltas apartándolas con un listón, salen desde la misma distancia y las cortas con más ángulo, así que se retrasan más. En el diseño clásico de 15 péndulos y 60 s, a 15° en la más larga se realinean unos 2 s tarde, y a 30° el patrón casi se pierde.</p>
+          <p>El aire y el propio hilo hacen que la amplitud caiga como <span class="m">e<sup>−<i>t</i>/<i>τ</i></sup></span>. Eso apenas cambia el periodo, y al bajar la amplitud el retraso por ángulo grande deja de crecer.</p>
+        </div>
+        <div class="margin">
+          <span class="eq-label">Corrección por amplitud</span>
+          <div class="eq"><i>T</i> ≈ <i>T</i><sub>0</sub><span class="big">(</span>1 + <span class="frac"><span><i>θ</i><sub>0</sub><sup>2</sup></span><span>16</span></span><span class="big">)</span></div>
+        </div>
+      </section>
+    </div>
+  </article>
+
+  <section class="lamina" aria-labelledby="build-title">
+    <div class="lamina-head">
+      <h2 id="build-title">Lámina de montaje</h2>
+      <p>Montaje <span data-f="slot">A</span>, con los valores actuales. Cotas en milímetros.</p>
+    </div>
+
+    <div class="drawing">
+      <div class="drawing-scroll" id="fig-elevation"></div>
+      <div class="cajetin">
+        <div><span>Título</span><b>Péndulo de ondas</b></div>
+        <div><span>Piezas</span><b data-f="nutsTotal">15 × M8</b></div>
+        <div><span>Ciclo</span><b data-f="cycleSpec">60 s · K = 51</b></div>
+        <div><span>Material</span><b data-f="material">Acero · poliéster · madera</b></div>
+        <div><span>Cotas</span><b>mm</b></div>
+        <div><span>Fecha</span><b id="cajetin-date">—</b></div>
+      </div>
+    </div>
+
+    <div class="howto">
+      <section>
+        <h3>Materiales</h3>
+        <ul>
+          <li data-setup="nut"><span data-f="nutsTotal">15 × M8</span> tuercas DIN 934, <span data-f="nutsMass">≈81 g</span> en total.</li>
+          <li data-setup="ball" hidden><span data-f="nutsTotal">15 pelotas de golf</span> (<span data-f="nutsMass">≈689 g</span>) y otras tantas armellas pequeñas.</li>
+          <li data-setup="ball" hidden>Pintura roja, verde, azul, negra y amarilla.</li>
+          <li>Hilo de coser de poliéster: <span data-f="threadTotal">10,5 m</span> (incluye 15 cm por péndulo para los nudos). El de algodón se estira más.</li>
+          <li>Un listón recto de <span data-f="barLen">61 cm</span> como barra y un marco que deje <span data-f="height">38 cm</span> libres por debajo.</li>
+          <li><span data-f="pegs">30</span> armellas, clavos finos o tornillos pequeños para los apoyos.</li>
+          <li>Regla con milímetros y otro listón para soltarlas a la vez.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Montaje</h3>
+        <ol>
+          <li data-setup="ball" hidden>Pinta cada pelota en el orden de la tabla: la mitad de arriba roja, verde o azul y la de abajo negra o amarilla.</li>
+          <li data-setup="ball" hidden>Enrosca una armella en lo alto de cada pelota, sin apretarla del todo: girándola se afina la longitud.</li>
+          <li>Marca los apoyos en la cara inferior de la barra: dos por <span data-f="bob">tuerca</span>, separados <span data-f="dmm">30 mm</span>, con las <span data-f="bobs">tuercas</span> vecinas cada <span data-f="smm">40 mm</span>. La V tiene que ser más estrecha que la separación entre <span data-f="bobs">tuercas</span> para que los hilos no se crucen.</li>
+          <li>Pon una armella o un clavo en cada marca.</li>
+          <li>Corta cada hilo con la medida de la tabla más 15 cm.</li>
+          <li data-setup="ball" hidden>Pasa el hilo por la armella y ata los extremos a sus dos apoyos, de la 1 (la más larga) a la <span data-f="N">15</span>.</li>
+          <li data-setup="nut">Pasa el hilo por la tuerca y ata los extremos a sus dos apoyos, de la 1 (la más larga) a la <span data-f="N">15</span>.</li>
+          <li>Ajusta cada hilo hasta que <span data-f="centerPhrase">el centro del agujero</span> quede a la distancia <span class="m"><i>L</i></span> de la barra, medida a mitad de camino entre sus dos apoyos.</li>
+        </ol>
+      </section>
+      <section>
+        <h3>Qué hacer y qué observar</h3>
+        <p>Aparta todas las <span data-f="bobs">tuercas</span> a la vez con un listón, en perpendicular a la barra, y retíralo de golpe; un empujón de lado las haría balancearse también a lo largo de la barra. Primero oscilan juntas; después aparece una serpiente, un aparente desorden, dos filas en contrafase a los <span data-f="halfGamma">30 s</span> y, a los <span data-f="gamma">60 s</span>, de nuevo una línea.</p>
+        <p data-setup="ball" hidden>Fíjate en los colores: a los <span data-f="thirdGamma">20 s</span> cada grupo enseña arriba un solo color, y a los <span data-f="halfGamma">30 s</span> una fila es negra y la otra amarilla.</p>
+        <p><b>Afinado.</b> Si en la realineación una <span data-f="bob">tuerca</span> llega antes que las demás, alarga un poco su hilo; si llega tarde, acórtalo.<span data-setup="ball" hidden> Con las pelotas basta con enroscar o desenroscar un poco la armella.</span></p>
+      </section>
+    </div>
+
+    <div class="table-tools">
+      <h3>Tabla de longitudes</h3>
+      <button class="btn" id="copy-table" type="button">Copiar tabla</button>
+    </div>
+    <div class="table-wrap">
+      <table id="build-table">
+        <thead id="build-head"></thead>
+        <tbody id="build-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <p>Modelo: cada peso, tuerca o pelota, es un péndulo físico con su radio de giro, con la ecuación completa en sen θ (sin aproximar ángulos pequeños) y rozamiento proporcional a la velocidad. Integración Runge-Kutta de orden 4 con paso de 2 ms y g = 9,81 m/s². Si la V es más ancha que la separación, cada cruce de hilos es un muelle que solo empuja, con la rigidez transversal de los dos hilos tensos, <i>T</i>(1/<i>a</i> + 1/<i>b</i>), más un amortiguamiento estimado para el roce entre hilos.</p>
+    <p>Referencias: <a href="https://sciencedemonstrations.fas.harvard.edu/presentations/pendulum-waves" target="_blank" rel="noopener">Harvard Natural Sciences Lecture Demonstrations, «Pendulum Waves»</a>; <a href="https://www.exploratorium.edu/snacks/pendulum-snake" target="_blank" rel="noopener">Exploratorium, «Pendulum Snake»</a>; R. E. Berg, <i>Am. J. Phys.</i> 59, 186 (1991); J. A. Flaten y K. A. Parendo, <i>Am. J. Phys.</i> 69, 778 (2001); Joan Olivares, <a href="https://otos3.blogspot.com/2013/10/pendol-dones.html" target="_blank" rel="noopener">«Pèndol d’ones»</a> (2013), para el montaje con pelotas de golf.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- constantes ---------- */
+  const G = 9.81;              // m/s²
+  const STEEL = 7850;          // kg/m³
+  const THREAD = 0.03e-3;      // kg/m, hilo de poliéster ~Tex 30
+  const DT = 0.002;            // s, paso de integración
+  const MAXN = 30;
+  const TAU_STEPS = [20, 30, 45, 60, 90, 120, 180, 240, 300, 450, 600, Infinity];
+  const SPEED_STEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+  // DIN 934: métrica d, paso p, entrecaras s, altura m (mm)
+  const NUTS = {
+    M5:  { d: 5,  p: 0.8,  s: 8,  m: 4 },
+    M6:  { d: 6,  p: 1.0,  s: 10, m: 5 },
+    M8:  { d: 8,  p: 1.25, s: 13, m: 6.5 },
+    M10: { d: 10, p: 1.5,  s: 17, m: 8 },
+    M12: { d: 12, p: 1.75, s: 19, m: 10 },
+  };
+  // perfil: mirando a lo largo de la barra, perpendicular a las vistas de arriba y de frente
+  const VIEWS = { iso: [-0.55, 0.32], end: [1.36, 0.2], top: [0, 1.553], front: [0, 0.05], side: [Math.PI / 2, 0] };
+  const STORE_KEY = 'pendulo-ondas-v4';
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (x, d = 0) => x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmtMax = (x, d) => x.toLocaleString('es-ES', { maximumFractionDigits: d });
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function nutProps(key) {
+    const n = NUTS[key];
+    const s = n.s / 1000, h = n.m / 1000;
+    const a = s / Math.sqrt(3);                       // radio circunscrito del hexágono
+    const rh = (n.d - 1.0825 * n.p) / 2000;           // radio del agujero (núcleo de la rosca)
+    const aHex = Math.sqrt(3) / 2 * s * s;
+    const aHole = Math.PI * rh * rh;
+    const area = aHex - aHole;
+    // radio de giro alrededor del eje del agujero: hexágono macizo (5a²/12) menos el agujero (r²/2)
+    const k2 = (aHex * 5 * a * a / 12 - aHole * rh * rh / 2) / area;
+    const mass = area * h * STEEL * 0.95;             // −5 % por los chaflanes
+    return { kind: 'nut', key, s, h, a, rh, k2, mass };
+  }
+
+  // Montaje del blog «Pèndol d'ones» (otos3): pelotas de golf colgadas de una armella.
+  // Reglamento de golf: diámetro ≥ 42,67 mm, masa ≤ 45,93 g. El hilo pasa por la armella,
+  // que sobresale ~7 mm por encima de la pelota.
+  const BALL = { D: 0.04267, mass: 0.04593, eye: 0.007 };
+  // Pintura del blog: mitad de arriba roja-verde-azul alternas, mitad de abajo negra-amarilla.
+  const PAINT = {
+    rojo:     { hi: [228, 70, 58],  lo: [150, 32, 26],  css: '#d63a2f' },
+    verde:    { hi: [86, 182, 98],  lo: [32, 104, 50],  css: '#3f9a52' },
+    azul:     { hi: [78, 112, 214], lo: [28, 50, 128],  css: '#3557b7' },
+    negro:    { hi: [92, 95, 100],  lo: [20, 21, 24],   css: '#26282b' },
+    amarillo: { hi: [250, 214, 76], lo: [176, 134, 22], css: '#efc531' },
+  };
+  const TOP_PAINT = ['rojo', 'verde', 'azul'];
+  const BOTTOM_PAINT = ['negro', 'amarillo'];
+  const paintOf = (i) => [TOP_PAINT[i % 3], BOTTOM_PAINT[i % 2]];
+
+  function bobProps(setup, nutKey) {
+    if (setup !== 'ball') return nutProps(nutKey);
+    const r = BALL.D / 2;
+    // Para el hilo, la pelota se comporta como una tuerca de grosor 0 cuyo «agujero» está en la
+    // armella: h = 0 y rh = distancia del centro al punto donde el hilo la sujeta.
+    return { kind: 'ball', key: 'golf', r, a: r, h: 0, rh: r + BALL.eye, eye: BALL.eye, k2: 0.4 * r * r, mass: BALL.mass };
+  }
+
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ---------- estado ----------
+     Hay dos montajes, A y B. Las funciones de diseño, simulación y dibujo trabajan sobre «el
+     montaje en uso»: estas variables apuntan a él y withRig() las cambia de uno a otro. */
+  let params = {};
+  let design = null, geom = null;
+  let errSeed = 20240917;
+  let errU = makeErrors(errSeed);
+  let running = !reduceMotion;
+  const cam = { yaw: VIEWS.iso[0], pitch: VIEWS.iso[1], zoom: 1 };
+  let camAnim = null;
+  let woodGhost = false;
+
+  // Montajes: cada uno guarda sus propios valores de diseño. El de pelotas parte de los del blog
+  // (15 pelotas cada 6 cm, la más larga de 44,1 cm, que da 45 oscilaciones por minuto).
+  const SETUP_KEYS = ['n-pend', 'cycle', 'lmax', 'spacing', 'spread'];
+  const PRESETS = {
+    nut:  { 'n-pend': '15', cycle: '60', lmax: '34.5', spacing: '4', spread: '3' },
+    ball: { 'n-pend': '15', cycle: '60', lmax: '44', spacing: '6', spread: '4' },
+  };
+  let setup = 'nut';
+  let setupValues = { nut: { ...PRESETS.nut }, ball: { ...PRESETS.ball } };
+
+  function makeSim() {
+    return {
+      steps: 0, target: 0, damp: 0, cycleSteps: 1,
+      th: new Float64Array(MAXN), om: new Float64Array(MAXN),
+      w2: new Float64Array(MAXN), Lt: new Float64Array(MAXN), I: new Float64Array(MAXN),
+      snaps: [],
+    };
+  }
+  let sim = makeSim();
+
+  function makeErrors(seed) {
+    const r = mulberry32(seed);
+    return Float64Array.from({ length: MAXN }, () => 2 * r() - 1);
+  }
+
+  /* ---------- diseño ---------- */
+  function computeDesign(p) {
+    const nut = bobProps(p.setup, p.nut);
+    const lTarget = p.lmax / 100;
+    const K = Math.max(1, Math.round(p.cycle / (2 * Math.PI * Math.sqrt(lTarget / G))));
+    const N = p.n, d = p.spread / 100;
+    const L = new Float64Array(N), osc = new Int32Array(N), T = new Float64Array(N), thread = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      osc[i] = K + i;
+      const w = 2 * Math.PI * osc[i] / p.cycle;
+      const lam = G / (w * w);                                          // longitud de péndulo simple
+      L[i] = (lam + Math.sqrt(Math.max(0, lam * lam - 4 * nut.k2))) / 2; // corregida por el tamaño de la tuerca
+      T[i] = p.cycle / osc[i];
+      const half = Math.max(0, (d - nut.h) / 2);
+      thread[i] = 2 * Math.hypot(L[i] - nut.rh, half) + nut.h;
+    }
+    return { N, K, L, osc, T, thread, nut, setup: nut.kind, cycle: p.cycle, d, spacing: p.spacing / 100 };
+  }
+
+  function computeGeom() {
+    const D = design, N = D.N;
+    const xs = Array.from({ length: N }, (_, i) => (i - (N - 1) / 2) * D.spacing);
+    const Lm = D.L[0];
+    const bh = (N - 1) / 2 * D.spacing + D.d / 2 + 0.035;
+    const zFloor = -(Lm + D.nut.a + Math.max(0.05, 0.22 * Lm));
+    const yMat = Math.max(0.14, 0.62 * Lm);
+    const xMat = bh + 0.08;
+    const span = 2 * Math.max(xMat, yMat);
+    const gridStep = span < 1.1 ? 0.01 : span < 2.2 ? 0.02 : 0.05;
+    const fitPts = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      fitPts.push([sx * xMat, sy * yMat, zFloor]);
+      fitPts.push([sx * bh, sy * 0.013, 0.026]);
+    }
+    return {
+      xs, bh, zFloor, yMat, xMat, gridStep, fitPts,
+      target: [0, 0, zFloor * 0.5 + 0.01],
+      dist: 2.6 * Math.max(2 * xMat, -zFloor, 2 * yMat),
+    };
+  }
+
+  /* ---------- simulación ---------- */
+  function resetSim() {
+    const D = design, N = D.N;
+    sim.damp = isFinite(params.tau) ? 2 / params.tau : 0;
+    const A = params.amp * Math.PI / 180;
+    const x0 = D.L[0] * Math.sin(A);
+    for (let i = 0; i < N; i++) {
+      const Lt = D.L[i] + errU[i] * params.err / 1000;
+      sim.Lt[i] = Lt;
+      sim.w2[i] = G * Lt / (Lt * Lt + D.nut.k2);
+      sim.I[i] = D.nut.mass * (Lt * Lt + D.nut.k2);
+      sim.th[i] = params.mode === 'ruler' ? Math.asin(Math.min(0.98, x0 / Lt)) : A;
+      sim.om[i] = 0;
+    }
+    // Orden de los hilos en cada cruce: el que tiene que quedar delante. En reposo los hilos
+    // están en el mismo plano; al apartarlas todas hacia el mismo lado, el que sale con más
+    // ángulo queda delante y ya no puede pasar por detrás del otro.
+    for (const c of crossings) c.sigma = sim.th[c.j] >= sim.th[c.i] ? 1 : -1;
+    sim.steps = 0;
+    sim.target = 0;
+    sim.cycleSteps = Math.max(1, Math.round(D.cycle / DT));
+    sim.snaps = [{ steps: 0, th: sim.th.slice(0, N), om: sim.om.slice(0, N) }];
+  }
+
+  // Péndulos independientes: RK4 por separado (el caso normal, d < s).
+  function stepFree() {
+    const N = design.N, h = DT, c = sim.damp, th = sim.th, om = sim.om, w2 = sim.w2;
+    for (let i = 0; i < N; i++) {
+      const W = w2[i], x = th[i], v = om[i];
+      const a1 = -W * Math.sin(x) - c * v;
+      const x2 = x + 0.5 * h * v,  v2 = v + 0.5 * h * a1;
+      const a2 = -W * Math.sin(x2) - c * v2;
+      const x3 = x + 0.5 * h * v2, v3 = v + 0.5 * h * a2;
+      const a3 = -W * Math.sin(x3) - c * v3;
+      const x4 = x + h * v3,       v4 = v + h * a3;
+      const a4 = -W * Math.sin(x4) - c * v4;
+      th[i] = x + h / 6 * (v + 2 * v2 + 2 * v3 + v4);
+      om[i] = v + h / 6 * (a1 + 2 * a2 + 2 * a3 + a4);
+    }
+  }
+
+  // Con hilos cruzados: los péndulos se empujan a través de los hilos. RK4 del sistema entero.
+  const B = Array.from({ length: 10 }, () => new Float64Array(MAXN));
+  function accel(th, om, out) {
+    const N = design.N, c = sim.damp;
+    for (let i = 0; i < N; i++) out[i] = -sim.w2[i] * Math.sin(th[i]) - c * om[i];
+    for (const k of crossings) {
+      const p = k.sigma * (th[k.i] - th[k.j]);          // > 0: un hilo está doblando al otro
+      if (p <= 0) continue;
+      const F = k.K * p + k.C * k.sigma * (om[k.i] - om[k.j]);
+      if (F <= 0) continue;                               // los hilos empujan, no tiran
+      out[k.i] -= k.sigma * F / sim.I[k.i];
+      out[k.j] += k.sigma * F / sim.I[k.j];
+    }
+  }
+  function stepCoupled() {
+    const N = design.N, h = DT, th = sim.th, om = sim.om;
+    const [A1, A2, A3, A4, T2, O2, T3, O3, T4, O4] = B;
+    accel(th, om, A1);
+    for (let i = 0; i < N; i++) { T2[i] = th[i] + 0.5 * h * om[i]; O2[i] = om[i] + 0.5 * h * A1[i]; }
+    accel(T2, O2, A2);
+    for (let i = 0; i < N; i++) { T3[i] = th[i] + 0.5 * h * O2[i]; O3[i] = om[i] + 0.5 * h * A2[i]; }
+    accel(T3, O3, A3);
+    for (let i = 0; i < N; i++) { T4[i] = th[i] + h * O3[i]; O4[i] = om[i] + h * A3[i]; }
+    accel(T4, O4, A4);
+    for (let i = 0; i < N; i++) {
+      th[i] += h / 6 * (om[i] + 2 * O2[i] + 2 * O3[i] + O4[i]);
+      om[i] += h / 6 * (A1[i] + 2 * A2[i] + 2 * A3[i] + A4[i]);
+    }
+  }
+
+  function stepOnce() {
+    if (crossings.length) stepCoupled(); else stepFree();
+    sim.steps++;
+    const N = design.N;
+    if (sim.steps % sim.cycleSteps === 0 && sim.snaps[sim.snaps.length - 1].steps < sim.steps && sim.snaps.length < 5000) {
+      sim.snaps.push({ steps: sim.steps, th: sim.th.slice(0, N), om: sim.om.slice(0, N) });
+    }
+  }
+
+  function advanceTo(target) {
+    if (target < sim.steps) {
+      let s = sim.snaps[0];
+      for (const sn of sim.snaps) { if (sn.steps <= target) s = sn; else break; }
+      sim.th.set(s.th); sim.om.set(s.om); sim.steps = s.steps;
+    }
+    while (sim.steps < target) stepOnce();
+  }
+
+  /* ---------- hilos que se cruzan (V más ancha que la separación) ----------
+     Cada hilo está en un semiplano que contiene la línea de apoyos y gira con su tuerca.
+     Dos hilos que se cruzan en el alzado coincidirían en el espacio cuando sus tuercas
+     tienen el mismo ángulo. Como no pueden atravesarse, uno dobla al otro: el contacto es
+     un muelle de un solo sentido con la rigidez transversal de dos hilos tensos,
+     T(1/a + 1/b) cada uno, en serie, más un amortiguamiento estimado por el roce. */
+  const CONTACT_ZETA = 0.08;
+  let crossings = [];
+  function segCross(a, b, c, d) {
+    const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
+    if (Math.abs(den) < 1e-12) return null;
+    const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den;
+    const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+    return t > 0 && t < 1 && u > 0 && u < 1 ? [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] : null;
+  }
+  function computeCrossings() {
+    const D = design, N = D.N, nut = D.nut, h = nut.h, rh = nut.rh, xs = geom.xs, out = [];
+    // hilo s (0 = izquierdo, 1 = derecho) del péndulo i: del apoyo al borde del agujero
+    const strand = (i, s) => {
+      const sx = s ? 1 : -1;
+      const a = [xs[i] + sx * D.d / 2, 0], b = [xs[i] + sx * h / 2, -(D.L[i] - rh)];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const tension = nut.mass * G / (2 * Math.max(0.2, (D.L[i] - rh) / len));
+      return { a, b, len, tension };
+    };
+    for (let i = 0; i < N; i++) {
+      for (let j = i + 1; j < N; j++) {
+        for (let si = 0; si < 2; si++) for (let sj = 0; sj < 2; sj++) {
+          const A = strand(i, si), Bs = strand(j, sj);
+          const X = segCross(A.a, A.b, Bs.a, Bs.b);
+          if (!X) continue;
+          const stiff = (S) => {
+            const a = Math.max(0.005, Math.hypot(X[0] - S.a[0], X[1] - S.a[1]));
+            const b = Math.max(0.005, S.len - a);
+            return { k: S.tension * (1 / a + 1 / b), t: a / S.len };
+          };
+          const ki = stiff(A), kj = stiff(Bs);
+          const kc = 1 / (1 / ki.k + 1 / kj.k);
+          const r = -X[1];
+          const K = kc * r * r;
+          const Ii = nut.mass * (D.L[i] ** 2 + nut.k2), Ij = nut.mass * (D.L[j] ** 2 + nut.k2);
+          out.push({
+            i, j, si, sj, x: X[0], r, K, sigma: 1,
+            C: 2 * CONTACT_ZETA * Math.sqrt(K * Ii * Ij / (Ii + Ij)),
+            ti: ki.t, tj: kj.t, fi: kc / ki.k, fj: kc / kj.k,
+          });
+        }
+      }
+    }
+    crossings = out;
+  }
+
+  function seekTo(t) {
+    const go = () => { sim.target = Math.max(0, t); advanceTo(Math.floor(sim.target / DT + 1e-9)); };
+    for (const r of rigs) withRig(r, go);
+    updateReadouts(true);
+  }
+
+  /* ---------- colores del tema ---------- */
+  let TOK = {};
+  function readTokens() {
+    const cs = getComputedStyle(document.documentElement);
+    const g = (n) => cs.getPropertyValue(n).trim();
+    const rgb = (n) => g(n).split(/[\s,]+/).map(Number);
+    TOK = {
+      floor: g('--floor'), grid: g('--grid'), gridMajor: g('--grid-major'),
+      outline: g('--outline'), shadow: g('--shadow'), hole: g('--hole'),
+      thread: g('--red'), ink: g('--ink'),
+      zincHi: rgb('--zinc-hi'), zincLo: rgb('--zinc-lo'),
+      woodHi: rgb('--wood-hi'), woodLo: rgb('--wood-lo'),
+    };
+  }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readTokens(); redrawFigures(); });
+  new MutationObserver(() => { readTokens(); redrawFigures(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* ---------- render 3D, a tinta ---------- */
+  const canvas = $('scene');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = r.width; H = r.height;
+    canvas.width = Math.max(1, Math.round(W * DPR));
+    canvas.height = Math.max(1, Math.round(H * DPR));
+  }
+  new ResizeObserver(resize).observe(canvas);
+
+  const LIGHT = (() => { const v = [-0.4, -0.55, 0.73]; const n = Math.hypot(...v); return v.map((c) => c / n); })();
+  let kinks = new Map(), activeContacts = [];
+  let C = [0, 0, 0], F = [0, 1, 0], R = [1, 0, 0], U = [0, 0, 1], S = 1, CX = 0, CY = 0;
+
+  function proj(x, y, z) {
+    const dx = x - C[0], dy = y - C[1], dz = z - C[2];
+    const Z = Math.max(1e-4, dx * F[0] + dy * F[1] + dz * F[2]);
+    return [CX + S * (dx * R[0] + dy * R[1] + dz * R[2]) / Z, CY - S * (dx * U[0] + dy * U[1] + dz * U[2]) / Z, Z];
+  }
+  function depth(x, y, z) { return (x - C[0]) * F[0] + (y - C[1]) * F[1] + (z - C[2]) * F[2]; }
+  function facing(n, c) { return n[0] * (C[0] - c[0]) + n[1] * (C[1] - c[1]) + n[2] * (C[2] - c[2]) > 0; }
+
+  // sombreado plano en tres tonos, como un dibujo coloreado: mezcla entre el tono claro y el oscuro
+  function shade(hi, lo, n) {
+    const dif = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
+    const k = dif > 0.66 ? 1 : dif > 0.25 ? 0.6 : 0.18;
+    const ch = (i) => Math.round(lo[i] + (hi[i] - lo[i]) * k);
+    return `rgb(${ch(0)},${ch(1)},${ch(2)})`;
+  }
+
+  function poly(pts, fill, stroke, lw) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+
+  function drawBox(x0, x1, y0, y1, z0, z1) {
+    const faces = [
+      [[1, 0, 0],  [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]]],
+      [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]],
+      [[0, 1, 0],  [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]]],
+      [[0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]],
+      [[0, 0, 1],  [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]],
+      [[0, 0, -1], [[x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]]],
+    ];
+    for (const [n, pts] of faces) {
+      const c = [(pts[0][0] + pts[2][0]) / 2, (pts[0][1] + pts[2][1]) / 2, (pts[0][2] + pts[2][2]) / 2];
+      const front = facing(n, c);
+      if (!woodGhost) {
+        if (front) poly(pts.map((p) => proj(p[0], p[1], p[2])), shade(TOK.woodHi, TOK.woodLo, n), TOK.outline, 1);
+        continue;
+      }
+      // madera transparente: un velo muy leve en las caras visibles y las aristas ocultas
+      // a trazos, como en un dibujo técnico
+      const pp = pts.map((p) => proj(p[0], p[1], p[2]));
+      if (front) {
+        ctx.globalAlpha = 0.14;
+        poly(pp, shade(TOK.woodHi, TOK.woodLo, n), null);
+      }
+      ctx.globalAlpha = front ? 0.75 : 0.4;
+      ctx.setLineDash(front ? [] : [4, 3]);
+      poly(pp, null, TOK.outline, 1);
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawBar() {
+    const g = geom, D = design;
+    drawBox(-g.bh, g.bh, -0.013, 0.013, 0, 0.026);
+    ctx.fillStyle = TOK.ink;
+    for (const x of g.xs) {
+      for (const sx of [-1, 1]) {
+        const p = proj(x + sx * D.d / 2, 0, 0);
+        const r = Math.max(1.1, Math.min(2.8, S * 0.0019 / p[2]));
+        ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  function drawPendulum(i) {
+    const D = design, nut = D.nut, x = geom.xs[i];
+    const L = sim.Lt[i], th = sim.th[i], s = Math.sin(th), c = Math.cos(th);
+    const yc = L * s, zc = -L * c;
+    const Lr = L - nut.rh, ye = Lr * s, ze = -Lr * c, hh = nut.h / 2;
+
+    // hilo: apoyo → (dobleces donde otro hilo lo empuja) → agujero → (dobleces) → apoyo
+    const kinkPts = (s, reverse) => {
+      const list = (kinks.get(i * 2 + s) || []).slice().sort((a, b) => (reverse ? b.t - a.t : a.t - b.t));
+      return list.map((k) => proj(k.x, k.r * Math.sin(k.phi), -k.r * Math.cos(k.phi)));
+    };
+    const pts = [proj(x - D.d / 2, 0, 0), ...kinkPts(0, false), proj(x - hh, ye, ze),
+      proj(x + hh, ye, ze), ...kinkPts(1, true), proj(x + D.d / 2, 0, 0)];
+    ctx.strokeStyle = TOK.thread;
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let q = 1; q < pts.length; q++) ctx.lineTo(pts[q][0], pts[q][1]);
+    ctx.stroke();
+
+    if (nut.kind === 'ball') { drawBall(i, x, yc, zc, th); return; }
+
+    const V0 = [], V1 = [], angs = [];
+    for (let j = 0; j < 6; j++) {
+      const ang = -Math.PI / 2 + j * Math.PI / 3 + th;
+      angs.push(ang);
+      const yy = yc + nut.a * Math.cos(ang), zz = zc + nut.a * Math.sin(ang);
+      V0.push([x - hh, yy, zz]); V1.push([x + hh, yy, zz]);
+    }
+    for (let j = 0; j < 6; j++) {
+      const k = (j + 1) % 6, na = angs[j] + Math.PI / 6;
+      const n = [0, Math.cos(na), Math.sin(na)];
+      const cc = [x, (V0[j][1] + V0[k][1]) / 2, (V0[j][2] + V0[k][2]) / 2];
+      if (!facing(n, cc)) continue;
+      poly([V0[j], V0[k], V1[k], V1[j]].map((q) => proj(q[0], q[1], q[2])), shade(TOK.zincHi, TOK.zincLo, n), TOK.outline, 0.9);
+    }
+    for (const sx of [-1, 1]) {
+      const n = [sx, 0, 0], cc = [x + sx * hh, yc, zc];
+      if (!facing(n, cc)) continue;
+      const V = sx < 0 ? V0 : V1;
+      poly(V.map((q) => proj(q[0], q[1], q[2])), shade(TOK.zincHi, TOK.zincLo, n), TOK.outline, 0.9);
+      const hole = [];
+      for (let j = 0; j < 14; j++) {
+        const a = j / 14 * Math.PI * 2;
+        hole.push(proj(cc[0], yc + nut.rh * Math.cos(a), zc + nut.rh * Math.sin(a)));
+      }
+      poly(hole, TOK.hole, null);
+    }
+  }
+
+  // Pelota de golf: malla en latitudes contadas desde la armella. Cada trozo lleva la pintura de
+  // su mitad (arriba roja/verde/azul, abajo negra/amarilla) y gira con el péndulo.
+  const BALL_LAT = 10, BALL_LON = 18;
+  const PSI = Array.from({ length: BALL_LAT + 1 }, (_, a) => a / BALL_LAT * Math.PI);
+  const PHI = Array.from({ length: BALL_LON + 1 }, (_, b) => b / BALL_LON * 2 * Math.PI);
+  function drawBall(i, x, yc, zc, th) {
+    const r = design.nut.r;
+    const uy = -Math.sin(th), uz = Math.cos(th);          // hacia la armella
+    const ey = Math.cos(th), ez = Math.sin(th);           // perpendicular, en el plano de oscilación
+    const [top, bot] = paintOf(i).map((k) => PAINT[k]);
+    const dir = (psi, phi) => {
+      const sp = Math.sin(psi), cq = Math.cos(psi);
+      return [sp * Math.cos(phi), sp * Math.sin(phi) * ey + cq * uy, sp * Math.sin(phi) * ez + cq * uz];
+    };
+    const at = (v) => proj(x + r * v[0], yc + r * v[1], zc + r * v[2]);
+    for (let a = 0; a < BALL_LAT; a++) {
+      const paint = a < BALL_LAT / 2 ? top : bot;
+      for (let b = 0; b < BALL_LON; b++) {
+        const n = dir((PSI[a] + PSI[a + 1]) / 2, (PHI[b] + PHI[b + 1]) / 2);
+        if (!facing(n, [x + r * n[0], yc + r * n[1], zc + r * n[2]])) continue;
+        const fill = shade(paint.hi, paint.lo, n);
+        poly([at(dir(PSI[a], PHI[b])), at(dir(PSI[a], PHI[b + 1])), at(dir(PSI[a + 1], PHI[b + 1])), at(dir(PSI[a + 1], PHI[b]))], fill, fill, 0.6);
+      }
+    }
+    // contorno
+    const pc = proj(x, yc, zc);
+    ctx.strokeStyle = TOK.outline;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.arc(pc[0], pc[1], S * r / pc[2], 0, Math.PI * 2); ctx.stroke();
+    // armella: anilla en lo alto, con el hilo pasando a lo largo de la barra
+    const e = design.nut.eye, rc = r + e * 0.55, rr = e * 0.42;
+    ctx.strokeStyle = TOK.ink;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let j = 0; j <= 12; j++) {
+      const f = j / 12 * Math.PI * 2;
+      const q = proj(x, yc + rc * uy + rr * (Math.cos(f) * uy + Math.sin(f) * ey), zc + rc * uz + rr * (Math.cos(f) * uz + Math.sin(f) * ez));
+      if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]);
+    }
+    ctx.stroke();
+  }
+
+  function render(reg) {
+    if (!design) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(reg.x, reg.y, reg.w, reg.h); ctx.clip();
+    ctx.lineJoin = 'round';
+    const g = geom, D = design, N = D.N;
+
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw);
+    const T = g.target;
+    C = [T[0] + g.dist * syw * cp, T[1] - g.dist * cyw * cp, T[2] + g.dist * sp];
+    F = [-syw * cp, cyw * cp, -sp];
+    R = [cyw, syw, 0];
+    U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]];
+
+    let umin = Infinity, umax = -Infinity, vmin = Infinity, vmax = -Infinity;
+    for (const P of g.fitPts) {
+      const dx = P[0] - C[0], dy = P[1] - C[1], dz = P[2] - C[2];
+      const Z = dx * F[0] + dy * F[1] + dz * F[2];
+      const u = (dx * R[0] + dy * R[1] + dz * R[2]) / Z, v = (dx * U[0] + dy * U[1] + dz * U[2]) / Z;
+      umin = Math.min(umin, u); umax = Math.max(umax, u); vmin = Math.min(vmin, v); vmax = Math.max(vmax, v);
+    }
+    const pad = 10, padT = compare ? 32 : 10;
+    S = Math.min((reg.w - 2 * pad) / (umax - umin), (reg.h - pad - padT) / (vmax - vmin)) * cam.zoom;
+    CX = reg.x + reg.w / 2 - S * (umin + umax) / 2;
+    CY = reg.y + (padT + reg.h - pad) / 2 + S * (vmin + vmax) / 2;
+
+    // papel milimetrado en el suelo
+    const zf = g.zFloor, xm = g.xMat, ym = g.yMat;
+    poly([proj(-xm, -ym, zf), proj(xm, -ym, zf), proj(xm, ym, zf), proj(-xm, ym, zf)], TOK.floor, TOK.gridMajor, 1);
+    const step = g.gridStep;
+    for (const major of [false, true]) {
+      ctx.beginPath();
+      for (let k = Math.ceil(-xm / step); k <= Math.floor(xm / step); k++) {
+        if ((k % 5 === 0) !== major) continue;
+        const a = proj(k * step, -ym, zf), b = proj(k * step, ym, zf);
+        ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      }
+      for (let k = Math.ceil(-ym / step); k <= Math.floor(ym / step); k++) {
+        if ((k % 5 === 0) !== major) continue;
+        const a = proj(-xm, k * step, zf), b = proj(xm, k * step, zf);
+        ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      }
+      ctx.strokeStyle = major ? TOK.gridMajor : TOK.grid;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = TOK.shadow;
+    for (let i = 0; i < N; i++) {
+      const y = sim.Lt[i] * Math.sin(sim.th[i]), x = g.xs[i];
+      ctx.beginPath();
+      for (let j = 0; j < 16; j++) {
+        const a = j / 16 * Math.PI * 2, rad = D.nut.kind === 'ball' ? D.nut.r * 1.15 : D.nut.a * 1.5;
+        const q = proj(x + rad * 0.7 * Math.cos(a), y + rad * Math.sin(a), zf);
+        if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]);
+      }
+      ctx.fill();
+    }
+
+    // contactos activos: dónde y con qué ángulo se doblan los hilos
+    kinks = new Map();
+    activeContacts = [];
+    for (const c of crossings) {
+      const p = c.sigma * (sim.th[c.i] - sim.th[c.j]);
+      if (p <= 0) continue;
+      const phi = sim.th[c.i] - c.sigma * p * c.fi;
+      activeContacts.push({ c, phi });
+      for (const [key, t] of [[c.i * 2 + c.si, c.ti], [c.j * 2 + c.sj, c.tj]]) {
+        if (!kinks.has(key)) kinks.set(key, []);
+        kinks.get(key).push({ t, x: c.x, r: c.r, phi });
+      }
+    }
+
+    const objs = [];
+    const postX = g.bh - 0.012;
+    for (const sx of [-1, 1]) {
+      const px = sx * postX;
+      objs.push({ z: depth(px, 0, zf / 2), draw: () => drawBox(px - 0.012, px + 0.012, -0.012, 0.012, zf, 0) });
+      objs.push({ z: depth(px, 0, zf + 0.008), draw: () => drawBox(px - 0.035, px + 0.035, -0.075, 0.075, zf, zf + 0.016) });
+    }
+    objs.push({ z: depth(0, 0, 0.013), draw: drawBar });
+    for (let i = 0; i < N; i++) {
+      const L = sim.Lt[i], th = sim.th[i];
+      objs.push({ z: depth(g.xs[i], L * Math.sin(th), -L * Math.cos(th)), draw: () => drawPendulum(i) });
+    }
+    objs.sort((a, b) => b.z - a.z);
+    for (const o of objs) o.draw();
+
+    // un círculo donde un hilo está empujando a otro
+    ctx.strokeStyle = TOK.ink;
+    ctx.lineWidth = 1.4;
+    for (const { c, phi } of activeContacts) {
+      const p = proj(c.x, c.r * Math.sin(phi), -c.r * Math.cos(phi));
+      ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (cur) cur.contactsNow = activeContacts.length;
+    ctx.restore();
+  }
+
+  // Un montaje ocupa todo el lienzo; al comparar, A y B se reparten el lienzo con la misma cámara.
+  function drawScene() {
+    if (!W || !H) return;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (!compare) { render({ x: 0, y: 0, w: W, h: H }); return; }
+    const side = W >= 640;
+    const regs = side
+      ? [{ x: 0, y: 0, w: W / 2, h: H }, { x: W / 2, y: 0, w: W / 2, h: H }]
+      : [{ x: 0, y: 0, w: W, h: H / 2 }, { x: 0, y: H / 2, w: W, h: H / 2 }];
+    rigs.forEach((r, i) => withRig(r, () => render(regs[i])));
+    ctx.strokeStyle = TOK.gridMajor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (side) { ctx.moveTo(W / 2, 6); ctx.lineTo(W / 2, H - 6); } else { ctx.moveTo(6, H / 2); ctx.lineTo(W - 6, H / 2); }
+    ctx.stroke();
+    ctx.font = '600 15px "Barlow Semi Condensed", "Arial Narrow", sans-serif';
+    ctx.textBaseline = 'top';
+    rigs.forEach((r, i) => {
+      const t = rigCaption(r), x = regs[i].x + 10, y = regs[i].y + 8;
+      ctx.fillStyle = TOK.ink;
+      ctx.fillText(t, x, y);
+      if (i === active) { ctx.fillStyle = TOK.thread; ctx.fillRect(x, y + 19, ctx.measureText(t).width, 2); }
+    });
+  }
+
+  /* ---------- cámara ---------- */
+  const viewBtns = document.querySelectorAll('[data-view]');
+  function markView(name) { viewBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name))); }
+  function setView(name) {
+    const [yaw, pitch] = VIEWS[name];
+    cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw));
+    if (reduceMotion) { cam.yaw = yaw; cam.pitch = pitch; cam.zoom = 1; camAnim = null; }
+    else camAnim = { from: { ...cam }, to: { yaw, pitch, zoom: 1 }, t0: performance.now(), dur: 650 };
+    markView(name);
+  }
+  function stepCam(now) {
+    if (!camAnim) return;
+    const k = Math.min(1, (now - camAnim.t0) / camAnim.dur);
+    const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    for (const key of ['yaw', 'pitch', 'zoom']) cam[key] = camAnim.from[key] + (camAnim.to[key] - camAnim.from[key]) * e;
+    if (k >= 1) camAnim = null;
+  }
+  viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+  $('zoom-in').addEventListener('click', () => { camAnim = null; cam.zoom = clamp(cam.zoom * 1.25, 0.5, 6); });
+  $('zoom-out').addEventListener('click', () => { camAnim = null; cam.zoom = clamp(cam.zoom / 1.25, 0.5, 6); });
+  function setWoodGhost(v) {
+    woodGhost = v;
+    $('wood-ghost').setAttribute('aria-pressed', String(v));
+  }
+  $('wood-ghost').addEventListener('click', () => { setWoodGhost(!woodGhost); saveInputs(); });
+
+  const pointers = new Map();
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.classList.add('dragging');
+    camAnim = null;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    if (pointers.size === 1) {
+      cam.yaw -= (e.clientX - prev.x) * 0.008;
+      cam.pitch = clamp(cam.pitch + (e.clientY - prev.y) * 0.008, -0.08, 1.553);
+      markView(null);
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      const other = pts[0] === prev ? pts[1] : pts[0];
+      const d0 = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      if (d0 > 0) cam.zoom = clamp(cam.zoom * d1 / d0, 0.5, 6);
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  const endPointer = (e) => { pointers.delete(e.pointerId); if (!pointers.size) canvas.classList.remove('dragging'); };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    camAnim = null;
+    cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * 0.01), 0.5, 6);
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => setView('iso'));
+
+  /* ---------- transporte y pie de figura ---------- */
+  const tl = $('timeline'), tlFill = $('tl-fill'), tlHead = $('tl-head'), roLine = $('ro-line');
+
+  function buildTicks() {
+    for (const [p, q] of [[1, 4], [1, 3], [1, 2], [2, 3], [3, 4]]) {
+      const el = document.createElement('span');
+      el.className = 'tl-tick';
+      el.style.left = (p / q * 100) + '%';
+      el.textContent = `${p === 1 ? '' : p}Γ/${q}`;
+      el.title = q === 2 ? 'Dos filas en contrafase' : `${q} grupos`;
+      tl.appendChild(el);
+    }
+  }
+
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  function patternLabel(f) {
+    for (let q = 1; q <= 6; q++) {
+      for (let p = 0; p <= q; p++) {
+        if (q > 1 && gcd(p, q) !== 1) continue;
+        if (Math.abs(f - p / q) < 0.012) {
+          if (q === 1) return 'Todas en fase.';
+          if (q === 2) return 'Dos filas en contrafase.';
+          return `${['', '', '', 'Tres', 'Cuatro', 'Cinco', 'Seis'][q]} grupos.`;
+        }
+      }
+    }
+    const m = Math.min(f, 1 - f);
+    return `Onda de ${fmt(1 / m, 1)} péndulos de longitud.`;
+  }
+
+  let lastRO = 0;
+  function updateReadouts(force, now = performance.now()) {
+    const t = sim.steps * DT, cyc = design.cycle;
+    const ph = t / cyc, n = Math.floor(ph + 1e-9), f = Math.max(0, ph - n);
+    tlFill.style.width = (f * 100) + '%';
+    tlHead.style.left = (f * 100) + '%';
+    if (!force && now - lastRO < 100) return;
+    lastRO = now;
+    const label = patternLabel(f);
+    const lc = (x) => x.charAt(0).toLowerCase() + x.slice(1);
+    const describe = (r) => {
+      if (r.crossings.length) return `los hilos se cruzan y se empujan en ${r.contactsNow} puntos.`;
+      const q = r.sim.steps * DT / r.design.cycle;
+      return lc(patternLabel(Math.max(0, q - Math.floor(q + 1e-9))));
+    };
+    if (compare) {
+      roLine.textContent = `t = ${fmt(t, 1)} s. ` + rigs.map((r) => `${r.name} (Γ = ${r.design.cycle} s): ${describe(r)}`).join(' ');
+    } else roLine.textContent = crossings.length
+      // con hilos cruzados el desfase de diseño ya no describe lo que pasa
+      ? `t = ${fmt(t, 1)} s, ciclo ${n + 1}. Los hilos de vecinas se cruzan en ${crossings.length} puntos y ahora se empujan en ${cur ? cur.contactsNow : 0} (círculos): las ${design.setup === 'ball' ? 'pelotas' : 'tuercas'} se arrastran unas a otras y no siguen el patrón de diseño.`
+      : `t = ${fmt(t, 1)} s, ciclo ${n + 1}. Desfase entre vecinas: ${fmt(f * 360, 0)}°. ${label}`;
+    tl.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+    tl.setAttribute('aria-valuetext', `${fmt(f * cyc, 1)} s de ${cyc} s. ${label}`);
+  }
+
+  function seekFrac(f) {
+    const t = sim.steps * DT, cyc = design.cycle;
+    const n = Math.floor(t / cyc + 1e-9);
+    seekTo((n + clamp(f, 0, 0.9995)) * cyc);
+  }
+  let tlDrag = false;
+  const tlFrac = (e) => { const r = tl.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+  tl.addEventListener('pointerdown', (e) => { tlDrag = true; tl.setPointerCapture(e.pointerId); seekFrac(tlFrac(e)); });
+  tl.addEventListener('pointermove', (e) => { if (tlDrag) seekFrac(tlFrac(e)); });
+  tl.addEventListener('pointerup', () => { tlDrag = false; });
+  tl.addEventListener('pointercancel', () => { tlDrag = false; });
+  tl.addEventListener('keydown', (e) => {
+    const t = sim.steps * DT, cyc = design.cycle;
+    let handled = true;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') seekTo(t + cyc / 100);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') seekTo(t - cyc / 100);
+    else if (e.key === 'Home') seekFrac(0);
+    else if (e.key === 'End') seekFrac(0.9995);
+    else handled = false;
+    if (handled) e.preventDefault();
+  });
+
+  function setRunning(v) {
+    running = v;
+    $('icon-pause').toggleAttribute('hidden', !v);
+    $('icon-play').toggleAttribute('hidden', v);
+    $('play-label').textContent = v ? 'Pausa' : 'Seguir';
+  }
+  $('play').addEventListener('click', () => setRunning(!running));
+  $('release').addEventListener('click', () => { resetAll(); updateReadouts(true); setRunning(true); });
+
+  /* ---------- dibujos SVG ---------- */
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const sub = (n) => String(n).split('').map((c) => String.fromCharCode(0x2080 + Number(c))).join('');
+  const svgPoly = (pts, cls) => `<polygon class="${cls}" points="${pts.map((p) => `${r1(p[0])},${r1(p[1])}`).join(' ')}"/>`;
+  const line = (x1, y1, x2, y2, cls) => `<line class="${cls}" x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}"/>`;
+  function hexPts(cx, cy, a, rot) {
+    return Array.from({ length: 6 }, (_, j) => [cx + a * Math.cos(rot + j * Math.PI / 3), cy + a * Math.sin(rot + j * Math.PI / 3)]);
+  }
+  // agujero roscado en vista frontal: núcleo entero + 3/4 de la circunferencia exterior (convención de dibujo)
+  function threadedHole(cx, cy, rMinor, rMajor) {
+    return `<circle class="ln" cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(rMinor)}"/>` +
+      `<path class="ln-thin" d="M${r1(cx + rMajor)} ${r1(cy)} A${r1(rMajor)} ${r1(rMajor)} 0 1 1 ${r1(cx)} ${r1(cy - rMajor)}"/>`;
+  }
+  function arrow(x, y, dx, dy, size) {
+    const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    const bx = x - ux * size, by = y - uy * size, w = size * 0.32;
+    return svgPoly([[x, y], [bx - uy * w, by + ux * w], [bx + uy * w, by - ux * w]], 'ink');
+  }
+  function dimH(x1, x2, y, text, fs, anchor) {
+    const a = fs * 0.75;
+    let s = line(x1, y, x2, y, 'ln-thin') + arrow(x1, y, -1, 0, a) + arrow(x2, y, 1, 0, a);
+    if (anchor === 'right') s += `<text x="${r1(x2 + fs * 0.5)}" y="${r1(y + fs * 0.35)}" font-size="${r1(fs)}">${text}</text>`;
+    else s += `<text x="${r1((x1 + x2) / 2)}" y="${r1(y - fs * 0.35)}" font-size="${r1(fs)}" text-anchor="middle">${text}</text>`;
+    return s;
+  }
+  function dimV(x, y1, y2, text, fs, side) {
+    const a = fs * 0.75;
+    const tx = side === 'left' ? x - fs * 0.75 : x + fs * 0.45 + fs * 0.6;
+    const ty = (y1 + y2) / 2;
+    return line(x, y1, x, y2, 'ln-thin') + arrow(x, y1, 0, -1, a) + arrow(x, y2, 0, 1, a) +
+      `<text x="${r1(tx)}" y="${r1(ty)}" font-size="${r1(fs)}" text-anchor="middle" transform="rotate(-90 ${r1(tx)} ${r1(ty)})">${text}</text>`;
+  }
+
+  function renderNutPicker() {
+    const wrap = $('nut-pick');
+    const aMax = 19 / Math.sqrt(3);
+    const k = 19 / aMax;                       // la M12 ocupa casi toda la caja de 44
+    wrap.innerHTML = Object.entries(NUTS).map(([key, n]) => {
+      const a = n.s / Math.sqrt(3) * k, rMin = (n.d - 1.0825 * n.p) / 2 * k, rMaj = n.d / 2 * k;
+      const id = `nut-${key.toLowerCase()}`;
+      return `<input type="radio" name="nut" id="${id}" value="${key}"${key === 'M8' ? ' checked' : ''}>` +
+        `<label for="${id}"><svg class="dw" viewBox="0 0 44 44" aria-hidden="true">` +
+        svgPoly(hexPts(22, 22, a, 0), 'nutf') + `<circle class="paper" cx="22" cy="22" r="${r1(rMin)}"/>` + threadedHole(22, 22, rMin, rMaj) +
+        `</svg>${key}</label>`;
+    }).join('');
+  }
+
+  function renderPatterns() {
+    const D = design, N = D.N, K = D.K;
+    const rows = [[0, 't = 0', 'en línea'], [1 / 4, 'Γ/4', '4 grupos'], [1 / 3, 'Γ/3', '3 grupos'], [1 / 2, 'Γ/2', '2 filas'], [1, 'Γ', 'otra vez en línea']];
+    const Wv = 360, rowH = 50, left = 78, right = 8, A = 15;
+    const Hv = rows.length * rowH;
+    const xAt = (i) => left + (N === 1 ? 0 : i / (N - 1)) * (Wv - left - right);
+    const ball = D.setup === 'ball';
+    let s = `<svg class="dw" viewBox="0 0 ${Wv} ${Hv}" role="img" aria-label="Posición de las ${ball ? 'pelotas' : 'tuercas'} vistas desde arriba en t = 0, Γ/4, Γ/3, Γ/2 y Γ">`;
+    rows.forEach(([f, lab, note], r) => {
+      const cy = r * rowH + rowH / 2;
+      s += `<text x="0" y="${cy - 2}" font-size="15" font-weight="600">${lab}</text>`;
+      s += `<text x="0" y="${cy + 14}" font-size="12.5" class="t-dim">${note}</text>`;
+      s += line(left - 6, cy, Wv - right + 4, cy, 'ln-center');
+      for (let i = 0; i < N; i++) {
+        const y = cy - A * Math.cos(2 * Math.PI * (K + i) * f);
+        s += line(xAt(i), cy, xAt(i), y, 'thread');
+        if (ball) s += `<circle class="ballp" cx="${r1(xAt(i))}" cy="${r1(y)}" r="4.3" fill="${PAINT[paintOf(i)[0]].css}"/>`;
+        else s += svgPoly(hexPts(xAt(i), y, 3.6, Math.PI / 6), 'nutf');
+      }
+    });
+    $('fig-patterns').innerHTML = s + '</svg>';
+  }
+
+  // media pelota pintada: arriba (sweep 1) o abajo (sweep 0)
+  function ballHalves(x, y, R, i) {
+    const [top, bot] = paintOf(i).map((k) => PAINT[k].css);
+    const half = (sw, col) => `<path class="ballp" fill="${col}" d="M${r1(x - R)} ${r1(y)} A${r1(R)} ${r1(R)} 0 0 ${sw} ${r1(x + R)} ${r1(y)} Z"/>`;
+    return half(1, top) + half(0, bot);
+  }
+
+  function renderDetailBall() {
+    const D = design, b = D.nut;
+    const L1 = D.L[0] * 1000, dmm = D.d * 1000;
+    const k = 1.55;                                // px por mm para la pelota
+    const R = b.r * 1000 * k, eyeC = (b.r + b.eye * 0.55) * 1000 * k, eyeR = b.eye * 1000 * 0.42 * k, apexOff = b.rh * 1000 * k;
+    const Wv = 360, Hv = 270;
+    let s = `<svg class="dw" viewBox="0 0 ${Wv} ${Hv}" role="img" aria-label="Detalle de la pelota 1 colgada en V de su armella">`;
+    // --- alzado ---
+    const cx = 95, barY = 34, yc = 200, dd = clamp(dmm * k, 40, 150), sx1 = cx - dd / 2, sx2 = cx + dd / 2;
+    const apex = yc - apexOff;
+    s += `<rect class="part" x="${cx - 80}" y="${barY - 14}" width="160" height="14"/>`;
+    s += line(sx1, barY - 15, sx1, 4, 'ln-thin') + line(sx2, barY - 15, sx2, 4, 'ln-thin');
+    s += dimH(sx1, sx2, 10, `d = ${fmt(dmm, 0)}`, 12.5);
+    const brk1 = 96, brk2 = 108;
+    const along = (xa, ya, xb, yb, y) => xa + (xb - xa) * (y - ya) / (yb - ya);
+    for (const xs of [sx1, sx2]) {
+      s += line(xs, barY, along(xs, barY, cx, apex, brk1), brk1, 'thread');
+      s += line(along(xs, barY, cx, apex, brk2), brk2, cx, apex, 'thread');
+    }
+    const zig = (y) => `<path class="ln-thin" d="M${cx - 72} ${y} L${cx - 8} ${y} L${cx - 3} ${y - 6} L${cx + 3} ${y + 6} L${cx + 8} ${y} L${cx + 72} ${y}"/>`;
+    s += zig(brk1) + zig(brk2);
+    s += ballHalves(cx, yc, R, 0) + line(cx - R, yc, cx + R, yc, 'ln-thin');
+    s += `<circle class="ln" cx="${cx}" cy="${r1(yc - eyeC)}" r="${r1(eyeR)}"/>`;
+    s += line(cx - R - 10, yc, 172, yc, 'ln-center') + line(cx, barY - 18, cx, yc + R + 10, 'ln-center');
+    s += line(cx + 80, barY, 176, barY, 'ln-thin');
+    s += dimV(168, barY, yc, `L₁ = ${fmt(L1, 1)}`, 12.5, 'left');
+    s += `<text x="${cx}" y="${Hv - 6}" font-size="13" text-anchor="middle" class="t-dim">Alzado</text>`;
+    // --- perfil ---
+    const px = 286;
+    s += `<defs><clipPath id="barsec"><rect x="${px - 7}" y="${barY - 14}" width="14" height="14"/></clipPath></defs>`;
+    s += `<rect class="part" x="${px - 7}" y="${barY - 14}" width="14" height="14"/>`;
+    let hatch = '';
+    for (let o = -14; o <= 14; o += 3.5) hatch += line(px - 7 + o, barY, px + 7 + o, barY - 14, 'hatch');
+    s += `<g clip-path="url(#barsec)">${hatch}</g>`;
+    s += line(px, barY, px, brk1, 'thread') + line(px, brk2, px, apex, 'thread');
+    for (const y of [brk1, brk2]) s += `<path class="ln-thin" d="M${px - 40} ${y} L${px - 5} ${y} L${px - 2} ${y - 5} L${px + 2} ${y + 5} L${px + 5} ${y} L${px + 40} ${y}"/>`;
+    s += ballHalves(px, yc, R, 0) + line(px - R, yc, px + R, yc, 'ln-thin');
+    s += `<circle class="ln" cx="${px}" cy="${r1(yc - eyeC)}" r="${r1(eyeR)}"/>`;
+    s += line(px - R - 8, yc, px + R + 8, yc, 'ln-center') + line(px, yc - R - 14, px, yc + R + 8, 'ln-center');
+    const ar = R + 12;
+    s += `<path class="ln-thin" d="M${r1(px - ar * Math.sin(0.5))} ${r1(yc + ar * Math.cos(0.5) - 6)} A${r1(ar)} ${r1(ar)} 0 0 0 ${r1(px + ar * Math.sin(0.5))} ${r1(yc + ar * Math.cos(0.5) - 6)}"/>`;
+    s += arrow(px - ar * Math.sin(0.5), yc + ar * Math.cos(0.5) - 6, -Math.cos(0.5), -Math.sin(0.5), 7);
+    s += arrow(px + ar * Math.sin(0.5), yc + ar * Math.cos(0.5) - 6, Math.cos(0.5), -Math.sin(0.5), 7);
+    s += `<text x="${px}" y="${Hv - 6}" font-size="13" text-anchor="middle" class="t-dim">Perfil</text>`;
+    $('fig-detail').innerHTML = s + '</svg>';
+  }
+
+  function renderDetail() {
+    if (design.setup === 'ball') { renderDetailBall(); return; }
+    const D = design, nut = D.nut, n = NUTS[nut.key];
+    const L1 = D.L[0] * 1000, dmm = D.d * 1000;
+    const k = 2.3;                                 // px por mm para la tuerca
+    const a = n.s / Math.sqrt(3) * k, hw = n.m / 2 * k, rMin = (n.d - 1.0825 * n.p) / 2 * k, rMaj = n.d / 2 * k;
+    const Wv = 360, Hv = 270;
+    let s = `<svg class="dw" viewBox="0 0 ${Wv} ${Hv}" role="img" aria-label="Detalle de la suspensión en V del péndulo 1">`;
+    // --- alzado ---
+    const cx = 95, barY = 34, yc = 196, dd = clamp(dmm * k, 44, 150), sx1 = cx - dd / 2, sx2 = cx + dd / 2;
+    const ent = yc - rMin;
+    s += `<rect class="part" x="${cx - 80}" y="${barY - 14}" width="160" height="14"/>`;
+    // cota d
+    s += line(sx1, barY - 15, sx1, 4, 'ln-thin') + line(sx2, barY - 15, sx2, 4, 'ln-thin');
+    s += dimH(sx1, sx2, 10, `d = ${fmt(dmm, 0)}`, 12.5);
+    // hilos con rotura
+    const brk1 = 104, brk2 = 116;
+    const along = (xa, ya, xb, yb, y) => xa + (xb - xa) * (y - ya) / (yb - ya);
+    for (const [xs, xe] of [[sx1, cx - hw], [sx2, cx + hw]]) {
+      s += line(xs, barY, along(xs, barY, xe, ent, brk1), brk1, 'thread');
+      s += line(along(xs, barY, xe, ent, brk2), brk2, xe, ent, 'thread');
+    }
+    s += line(cx - hw, ent, cx + hw, ent, 'thread');
+    // líneas de rotura
+    const zig = (y) => `<path class="ln-thin" d="M${cx - 72} ${y} L${cx - 8} ${y} L${cx - 3} ${y - 6} L${cx + 3} ${y + 6} L${cx + 8} ${y} L${cx + 72} ${y}"/>`;
+    s += zig(brk1) + zig(brk2);
+    // tuerca de canto: rectángulo, aristas y agujero oculto
+    s += `<rect class="nutf" x="${r1(cx - hw)}" y="${r1(yc - a)}" width="${r1(2 * hw)}" height="${r1(2 * a)}"/>`;
+    s += line(cx - hw, yc - a / 2, cx + hw, yc - a / 2, 'ln-thin') + line(cx - hw, yc + a / 2, cx + hw, yc + a / 2, 'ln-thin');
+    s += line(cx - hw, yc - rMin, cx + hw, yc - rMin, 'ln-hidden') + line(cx - hw, yc + rMin, cx + hw, yc + rMin, 'ln-hidden');
+    s += line(cx - 40, yc, 172, yc, 'ln-center') + line(cx, barY - 18, cx, yc + a + 10, 'ln-center');
+    // cota L
+    s += line(cx + 80, barY, 176, barY, 'ln-thin');
+    s += dimV(168, barY, yc, `L₁ = ${fmt(L1, 1)}`, 12.5, 'left');
+    s += `<text x="${cx}" y="${Hv - 6}" font-size="13" text-anchor="middle" class="t-dim">Alzado</text>`;
+    // --- perfil ---
+    const px = 286;
+    s += `<defs><clipPath id="barsec"><rect x="${px - 7}" y="${barY - 14}" width="14" height="14"/></clipPath></defs>`;
+    s += `<rect class="part" x="${px - 7}" y="${barY - 14}" width="14" height="14"/>`;
+    let hatch = '';
+    for (let o = -14; o <= 14; o += 3.5) hatch += line(px - 7 + o, barY, px + 7 + o, barY - 14, 'hatch');
+    s += `<g clip-path="url(#barsec)">${hatch}</g>`;
+    s += line(px, barY, px, brk1, 'thread') + line(px, brk2, px, yc - rMin, 'thread');
+    s += `<path class="ln-thin" d="M${px - 40} ${brk1} L${px - 5} ${brk1} L${px - 2} ${brk1 - 5} L${px + 2} ${brk1 + 5} L${px + 5} ${brk1} L${px + 40} ${brk1}"/>`;
+    s += `<path class="ln-thin" d="M${px - 40} ${brk2} L${px - 5} ${brk2} L${px - 2} ${brk2 - 5} L${px + 2} ${brk2 + 5} L${px + 5} ${brk2} L${px + 40} ${brk2}"/>`;
+    s += svgPoly(hexPts(px, yc, a, Math.PI / 2), 'nutf');
+    s += `<circle class="paper" cx="${px}" cy="${yc}" r="${r1(rMin)}"/>` + threadedHole(px, yc, rMin, rMaj);
+    s += `<circle class="redfill" cx="${px}" cy="${r1(yc - rMin + 1.6)}" r="1.6"/>`;
+    s += line(px - a - 10, yc, px + a + 10, yc, 'ln-center') + line(px, yc - a - 10, px, yc + a + 10, 'ln-center');
+    // vaivén
+    const ar = a + 18;
+    s += `<path class="ln-thin" d="M${r1(px - ar * Math.sin(0.5))} ${r1(yc + ar * Math.cos(0.5) - 6)} A${ar} ${ar} 0 0 0 ${r1(px + ar * Math.sin(0.5))} ${r1(yc + ar * Math.cos(0.5) - 6)}"/>`;
+    s += arrow(px - ar * Math.sin(0.5), yc + ar * Math.cos(0.5) - 6, -Math.cos(0.5), -Math.sin(0.5), 7);
+    s += arrow(px + ar * Math.sin(0.5), yc + ar * Math.cos(0.5) - 6, Math.cos(0.5), -Math.sin(0.5), 7);
+    s += `<text x="${px}" y="${Hv - 6}" font-size="13" text-anchor="middle" class="t-dim">Perfil</text>`;
+    $('fig-detail').innerHTML = s + '</svg>';
+  }
+
+  function renderElevation() {
+    const D = design, N = D.N, nut = D.nut;
+    const s = D.spacing * 1000, d = D.d * 1000, a = nut.a * 1000, h = nut.h * 1000, rh = nut.rh * 1000;
+    const xs = Array.from({ length: N }, (_, i) => (i - (N - 1) / 2) * s);
+    const L = Array.from(D.L, (v) => v * 1000);
+    const bh = (N - 1) / 2 * s + d / 2 + 35, barH = 26;
+    const fs = Math.max(8, (2 * bh + 140) / 64);
+    const yNum = (i) => L[i] + a + fs * 1.25;
+    const ySdim = L[0] + a + fs * 3.4;
+    const x0 = -bh - fs * 5.5, x1 = bh + fs * 5.5;
+    const y0 = -barH - fs * 4.6, y1 = ySdim + fs * 1.2;
+    let o = `<svg class="dw" viewBox="${r1(x0)} ${r1(y0)} ${r1(x1 - x0)} ${r1(y1 - y0)}" role="img" aria-label="Alzado acotado del péndulo de ondas">`;
+    // barra
+    o += `<rect class="part" x="${r1(-bh)}" y="${-barH}" width="${r1(2 * bh)}" height="${barH}"/>`;
+    // cotas superiores: longitud total y d de la última tuerca
+    const yTot = -barH - fs * 3.2, yD = -barH - fs * 1.3;
+    o += line(-bh, -barH - 2, -bh, yTot - fs * 0.4, 'ln-thin') + line(bh, -barH - 2, bh, yTot - fs * 0.4, 'ln-thin');
+    o += dimH(-bh, bh, yTot, fmt(2 * bh, 0), fs);
+    const xl = xs[N - 1] - d / 2, xr = xs[N - 1] + d / 2;
+    o += line(xl, 0, xl, yD - fs * 0.4, 'ln-thin') + line(xr, 0, xr, yD - fs * 0.4, 'ln-thin');
+    o += dimH(xl, xr, yD, `d = ${fmtMax(d, 0)}`, fs, xr - xl < fs * 4.5 ? 'right' : undefined);
+    // hilos y tuercas
+    for (let i = 0; i < N; i++) {
+      const x = xs[i], yc = L[i], ye = yc - rh;
+      o += `<polyline class="thread" points="${r1(x - d / 2)},0 ${r1(x - h / 2)},${r1(ye)} ${r1(x + h / 2)},${r1(ye)} ${r1(x + d / 2)},0"/>`;
+    }
+    for (let i = 0; i < N; i++) {
+      const x = xs[i], yc = L[i];
+      if (nut.kind === 'ball') {
+        const e = nut.eye * 1000;
+        o += ballHalves(x, yc, a, i) + line(x - a, yc, x + a, yc, 'ln-thin');
+        o += `<circle class="ln" cx="${r1(x)}" cy="${r1(yc - a - e * 0.55)}" r="${r1(e * 0.42)}"/>`;
+      } else {
+        o += `<rect class="nutf" x="${r1(x - h / 2)}" y="${r1(yc - a)}" width="${r1(h)}" height="${r1(2 * a)}"/>`;
+        o += line(x - h / 2, yc - a / 2, x + h / 2, yc - a / 2, 'ln-thin') + line(x - h / 2, yc + a / 2, x + h / 2, yc + a / 2, 'ln-thin');
+      }
+      const show = N <= 20 || i === 0 || i === N - 1 || (i + 1) % 5 === 0;
+      if (show) o += `<text x="${r1(x)}" y="${r1(yNum(i))}" font-size="${r1(fs * 0.85)}" text-anchor="middle" class="t-dim">${i + 1}</text>`;
+      for (const sx of [-1, 1]) o += `<circle class="ink" cx="${r1(x + sx * d / 2)}" cy="0" r="${r1(fs * 0.16)}"/>`;
+    }
+    // ejes y cotas L₁ y L_N
+    const xL = -bh - fs * 2.6, xR = bh + fs * 2.6;
+    o += line(xs[0] - fs * 1.2, L[0], xL - fs * 0.5, L[0], 'ln-center') + line(-bh - 2, 0, xL - fs * 0.5, 0, 'ln-thin');
+    o += dimV(xL, 0, L[0], `L₁ = ${fmt(L[0], 1)}`, fs, 'left');
+    o += line(xs[N - 1] + fs * 1.2, L[N - 1], xR + fs * 0.5, L[N - 1], 'ln-center') + line(bh + 2, 0, xR + fs * 0.5, 0, 'ln-thin');
+    o += dimV(xR, 0, L[N - 1], `L${sub(N)} = ${fmt(L[N - 1], 1)}`, fs, 'right');
+    o += line(xs[0], -barH - 4, xs[0], L[0] + a + 4, 'ln-center');
+    // cota s entre las dos primeras
+    if (N > 1) {
+      o += line(xs[0], yNum(0) + fs * 0.4, xs[0], ySdim + fs * 0.5, 'ln-thin') + line(xs[1], yNum(1) + fs * 0.4, xs[1], ySdim + fs * 0.5, 'ln-thin');
+      o += dimH(xs[0], xs[1], ySdim, `s = ${fmt(s, 0)}`, fs, 'right');
+    }
+    $('fig-elevation').innerHTML = o + '</svg>';
+  }
+
+  function redrawFigures() { /* los SVG usan variables CSS: no hace falta regenerarlos al cambiar de tema */ }
+
+  /* ---------- controles ---------- */
+  const rail = $('rail');
+  const RESET_IDS = new Set(['n-pend', 'cycle', 'lmax', 'err', 'amp', 'tau', 'nut', 'mode', 'spacing', 'spread', 'setup']);
+
+  function showSetup() {
+    document.querySelectorAll('[data-setup]').forEach((el) => { el.hidden = el.dataset.setup !== setup; });
+    const radio = rail.querySelector(`input[name="setup"][value="${setup}"]`);
+    if (radio) radio.checked = true;
+  }
+  function applySetup(next) {
+    for (const id of SETUP_KEYS) setupValues[setup][id] = $(id).value;
+    setup = next;
+    for (const id of SETUP_KEYS) $(id).value = setupValues[setup][id];
+    showSetup();
+  }
+
+  /* ---------- montajes A y B ----------
+     Cada uno tiene su peso (tuercas o pelotas), sus valores y su propia simulación. Comparten
+     el tiempo: cualquier cambio los suelta de nuevo a los dos a la vez. */
+  function makeRig(name, kind, seed) {
+    return {
+      name, params: {}, design: null, geom: null, crossings: [], sim: makeSim(),
+      errSeed: seed, errU: makeErrors(seed), setup: kind,
+      setupValues: { nut: { ...PRESETS.nut }, ball: { ...PRESETS.ball } }, inputs: {}, contactsNow: 0,
+    };
+  }
+  let rigs = [], active = 0, compare = false, cur = null;
+  function useRig(r) {
+    cur = r; params = r.params; design = r.design; geom = r.geom; crossings = r.crossings;
+    sim = r.sim; errU = r.errU; errSeed = r.errSeed; setup = r.setup; setupValues = r.setupValues;
+  }
+  function storeRig() {
+    if (!cur) return;
+    cur.design = design; cur.geom = geom; cur.crossings = crossings; cur.errU = errU; cur.errSeed = errSeed; cur.setup = setup;
+  }
+  function withRig(r, fn) {
+    const prev = cur;
+    storeRig(); useRig(r);
+    try { return fn(); } finally { storeRig(); useRig(prev); }
+  }
+  const rigRanges = () => [...rail.querySelectorAll('input[type="range"]')].filter((el) => el.id !== 'speed');
+  function formToRig(r) {
+    rigRanges().forEach((el) => { r.inputs[el.id] = el.value; });
+    r.inputs.nut = rail.querySelector('input[name="nut"]:checked').value;
+    r.inputs.mode = rail.querySelector('input[name="mode"]:checked').value;
+  }
+  function rigToForm(r) {
+    rigRanges().forEach((el) => { if (r.inputs[el.id] != null) el.value = r.inputs[el.id]; });
+    for (const name of ['nut', 'mode']) {
+      const el = rail.querySelector(`input[name="${name}"][value="${r.inputs[name]}"]`);
+      if (el) el.checked = true;
+    }
+  }
+  function rebuild() {
+    readParams();
+    design = computeDesign(params);
+    geom = computeGeom();
+    computeCrossings();
+    storeRig();
+  }
+  function resetAll() { for (const r of rigs) withRig(r, resetSim); }
+  function rigCaption(r) {
+    const D = r.design;
+    return `${r.name} · ${D.N} ${D.setup === 'ball' ? 'pelotas de golf' : 'tuercas ' + D.nut.key} · Γ = ${D.cycle} s`;
+  }
+  const slotBtns = document.querySelectorAll('[data-slot]');
+  function markSlot() { slotBtns.forEach((b) => b.setAttribute('aria-selected', String(+b.dataset.slot === active))); }
+  function selectSlot(i) {
+    if (i === active) return;
+    formToRig(cur);
+    for (const id of SETUP_KEYS) setupValues[setup][id] = $(id).value;
+    storeRig();
+    active = i;
+    useRig(rigs[i]);
+    rigToForm(cur);
+    showSetup();
+    readParams();
+    markSlot();
+    updateDesignUI();
+    updateReadouts(true);
+    saveInputs();
+  }
+  slotBtns.forEach((b) => b.addEventListener('click', () => selectSlot(+b.dataset.slot)));
+  function setCompare(v) {
+    compare = v;
+    $('compare').checked = v;
+    document.querySelector('.bench > figure').classList.toggle('comparing', v);
+    resize();
+  }
+
+  function readParams() {
+    params.setup = setup;
+    params.n = +$('n-pend').value;
+    params.cycle = +$('cycle').value;
+    params.lmax = +$('lmax').value;
+    params.nut = rail.querySelector('input[name="nut"]:checked').value;
+    params.spacing = +$('spacing').value;
+    params.spread = +$('spread').value;
+    params.err = +$('err').value;
+    params.mode = rail.querySelector('input[name="mode"]:checked').value;
+    params.amp = +$('amp').value;
+    params.tau = TAU_STEPS[+$('tau').value];
+    params.speed = SPEED_STEPS[+$('speed').value];
+  }
+
+  function paintRanges() {
+    rail.querySelectorAll('input[type="range"]').forEach((el) => {
+      el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+    });
+  }
+
+  function computeFacts() {
+    const D = design, N = D.N, K = D.K, nut = D.nut;
+    const Lmax = D.L[0], Lmin = D.L[N - 1];
+    const threadMass = THREAD * D.thread[0];
+    const support = (N - 1) * D.spacing + D.d;
+    const bar = support + 0.07;
+    const threadSum = D.thread.reduce((x, y) => x + y, 0);
+    const ball = nut.kind === 'ball';
+    return {
+      slot: cur ? cur.name : 'A',
+      bob: ball ? 'pelota' : 'tuerca', bobs: ball ? 'pelotas' : 'tuercas',
+      standBob: ball ? 'pelotas de golf pintadas, colgadas de hilo' : 'tuercas colgadas de hilo de coser',
+      setupPhrase: ball ? 'pelotas de golf pintadas' : 'tuercas e hilo de coser',
+      legendBob: ball ? 'Pelotas e hilo' : 'Tuercas e hilo',
+      material: ball ? 'Pelota de golf · poliéster · madera' : 'Acero · poliéster · madera',
+      kWhere: ball ? 'alrededor de su centro' : 'alrededor del agujero',
+      centerPhrase: ball ? 'el centro de la pelota' : 'el centro del agujero',
+      thirdGamma: `${fmtMax(D.cycle / 3, 1)} s`,
+      nut: nut.key, N: String(N), gamma: `${D.cycle} s`, gammaLong: `${D.cycle} segundos`, halfGamma: `${fmtMax(D.cycle / 2, 1)} s`,
+      K: String(K), Kmax: String(K + N - 1),
+      oscRange: `${K} → ${K + N - 1}`,
+      LRange: `${fmt(Lmax * 1000, 1)} → ${fmt(Lmin * 1000, 1)} mm`,
+      TRange: `${fmt(D.T[0], 3)} → ${fmt(D.T[N - 1], 3)} s`,
+      Lmax: `${fmt(Lmax * 1000, 1)} mm`, Lmin: `${fmt(Lmin * 1000, 1)} mm`,
+      mass: `${fmt(nut.mass * 1000, 1)} g`,
+      threadMass: `${fmtMax(threadMass * 1000, 3)} g`,
+      threadRatio: `${fmt(threadMass / nut.mass * 100, 1)} %`,
+      k: `${fmt(Math.sqrt(nut.k2) * 1000, 1)} mm`,
+      ppm: `${fmt(nut.k2 / (2 * Lmin * Lmin) * 1e6, 0)} ppm`,
+      tol: `±${fmt(0.2 * Lmin / (K + N - 1) * 1000, 2)} mm`,
+      barLen: `${fmt(bar * 100, 0)} cm`,
+      height: `${fmt((Lmax + nut.a + 0.03) * 100, 0)} cm`,
+      threadTotal: `${fmt(threadSum + N * 0.15, 1)} m`,
+      nutsTotal: ball ? `${N} pelotas de golf` : `${N} × ${nut.key}`,
+      nutsMass: `≈${fmt(nut.mass * N * 1000, 0)} g`,
+      cycleSpec: `${D.cycle} s · K = ${K}`,
+      pegs: String(2 * N),
+      dmm: `${fmt(D.d * 1000, 0)} mm`,
+      smm: `${fmt(D.spacing * 1000, 0)} mm`,
+    };
+  }
+
+  function updateDesignUI() {
+    const facts = computeFacts();
+    document.querySelectorAll('[data-f]').forEach((el) => {
+      const v = facts[el.dataset.f];
+      if (v !== undefined) el.textContent = v;
+    });
+    const D = design, nut = D.nut, n = NUTS[nut.key];
+    $('n-pend-out').textContent = String(params.n);
+    $('cycle-out').textContent = `${params.cycle} s`;
+    $('lmax-out').textContent = `${fmt(params.lmax, 1)} cm`;
+    $('lmax-note').innerHTML = `Ajustado a <span class="num">${D.K}</span> oscilaciones exactas en Γ: <span class="num">${fmt(D.L[0] * 1000, 1)} mm</span>.`;
+    if (nut.kind === 'nut') $('nut-note').textContent = `${n.s} mm entre caras, ${fmtMax(n.m, 1)} mm de alto, ≈${fmt(nut.mass * 1000, 1)} g.`;
+    $('spacing-out').textContent = `${fmt(params.spacing, 1)} cm`;
+    $('spread-out').textContent = `${fmtMax(params.spread, 1)} cm`;
+    $('spread-note').innerHTML = crossings.length
+      ? `<span class="warn">Más ancha que la separación entre ${facts.bobs} (${fmt(params.spacing, 1)}&nbsp;cm): los hilos de vecinas se cruzan y, como no pueden atravesarse, se empujan. Las ${facts.bobs} acaban moviéndose casi en bloque y no aparecen las ondas.</span> Déjala por debajo de s.`
+      : params.spread >= params.spacing
+        ? 'Igual a la separación: los hilos de vecinas comparten apoyo pero no se cruzan.'
+        : `Más estrecha que la separación entre ${facts.bobs}, así que los hilos de vecinas no se cruzan. No cambia el periodo.`;
+    $('err-out').textContent = params.err === 0 ? 'exacto' : `±${fmt(params.err, 1)} mm`;
+    $('err-note').innerHTML = params.err === 0
+      ? `Longitudes exactas. Desvíalas al azar para ver qué pasa; la tolerancia es <span class="num">${facts.tol}</span>.`
+      : `Cada longitud se desvía al azar hasta este valor. La tolerancia es <span class="num">${facts.tol}</span>.`;
+    $('reroll').hidden = params.err === 0;
+    $('amp-out').textContent = `${params.amp}°`;
+    const A = params.amp * Math.PI / 180, x0 = D.L[0] * Math.sin(A);
+    const thShort = Math.asin(Math.min(0.98, x0 / D.L[D.N - 1])) * 180 / Math.PI;
+    $('amp-note').innerHTML = params.mode === 'ruler'
+      ? `Todas salen desde <span class="num">${fmt(x0 * 100, 1)} cm</span>: la más larga con ${params.amp}° y la más corta con <span class="num">${fmt(thShort, 1)}°</span>.`
+      : `Todas salen con ${params.amp}°: la más larga desde <span class="num">${fmt(x0 * 100, 1)} cm</span> y la más corta desde <span class="num">${fmt(D.L[D.N - 1] * Math.sin(A) * 100, 1)} cm</span>.`;
+    $('tau-out').textContent = isFinite(params.tau) ? `${params.tau} s` : 'sin rozamiento';
+    $('tau-note').innerHTML = isFinite(params.tau)
+      ? `La amplitud se reduce a la mitad cada <span class="num">${fmt(params.tau * Math.LN2, 0)} s</span>.`
+      : 'Oscilan para siempre, algo imposible con hilo y aire.';
+    $('speed-out').textContent = `×${fmtMax(params.speed, 2)}`;
+    renderTable();
+    renderPatterns();
+    renderDetail();
+    renderElevation();
+    paintRanges();
+  }
+
+  function tableHead() {
+    const ball = design.setup === 'ball';
+    const h = ['Péndulo', 'Oscilaciones en Γ', 'Periodo (s)', `L, barra → centro de la ${ball ? 'pelota' : 'tuerca'} (mm)`, 'Hilo entre apoyos (mm)'];
+    if (ball) h.push('Pintura, arriba / abajo');
+    return h;
+  }
+  function tableRows() {
+    const D = design, rows = [];
+    for (let i = 0; i < D.N; i++) {
+      const row = [String(i + 1), String(D.osc[i]), fmt(D.T[i], 4), fmt(D.L[i] * 1000, 1), fmt(D.thread[i] * 1000, 0)];
+      if (D.setup === 'ball') row.push(paintOf(i).join(' / '));
+      rows.push(row);
+    }
+    return rows;
+  }
+  function renderTable() {
+    $('build-head').innerHTML = `<tr>${tableHead().map((h) => `<th scope="col">${h}</th>`).join('')}</tr>`;
+    const sw = (k) => `<i class="sw" style="background:${PAINT[k].css}"></i>`;
+    $('build-body').innerHTML = tableRows().map((r, i) => {
+      let tr = `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="key">${r[3]}</td><td>${r[4]}</td>`;
+      if (r.length > 5) { const [t, b] = paintOf(i); tr += `<td class="paint">${sw(t)}${t} / ${sw(b)}${b}</td>`; }
+      return tr + '</tr>';
+    }).join('');
+  }
+
+  $('copy-table').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const head = tableHead();
+    const text = [head, ...tableRows()].map((r) => r.join('\t')).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = 'Copiada';
+    } catch (_) {
+      const range = document.createRange();
+      range.selectNodeContents($('build-table'));
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      btn.textContent = 'Seleccionada: pulsa Ctrl+C';
+    }
+    setTimeout(() => { btn.textContent = 'Copiar tabla'; }, 2200);
+  });
+
+  function saveInputs() {
+    try {
+      formToRig(cur);
+      for (const id of SETUP_KEYS) setupValues[setup][id] = $(id).value;
+      storeRig();
+      const data = {
+        active, compare, woodGhost, speed: $('speed').value,
+        rigs: rigs.map((r) => ({ inputs: r.inputs, setup: r.setup, setupValues: r.setupValues })),
+      };
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    } catch (_) { /* almacenamiento no disponible */ }
+  }
+  function restoreInputs() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (data && Array.isArray(data.rigs)) {
+        data.rigs.slice(0, 2).forEach((d, i) => {
+          const r = rigs[i];
+          Object.assign(r.inputs, d.inputs || {});
+          if (d.setup === 'nut' || d.setup === 'ball') r.setup = d.setup;
+          if (d.setupValues) for (const k of ['nut', 'ball']) Object.assign(r.setupValues[k], d.setupValues[k] || {});
+        });
+        if (data.active === 0 || data.active === 1) active = data.active;
+        if (data.speed != null) $('speed').value = data.speed;
+        if (data.woodGhost) setWoodGhost(true);
+        compare = !!data.compare;
+        return;
+      }
+      // versión anterior, con un solo montaje: pasa a ser el montaje A
+      const old = JSON.parse(localStorage.getItem('pendulo-ondas-v3') || 'null');
+      if (!old) return;
+      const A = rigs[0];
+      rigRanges().forEach((el) => { if (old[el.id] != null) A.inputs[el.id] = old[el.id]; });
+      for (const k of ['nut', 'mode']) if (old[k]) A.inputs[k] = old[k];
+      if (old.setup === 'nut' || old.setup === 'ball') A.setup = old.setup;
+      if (old.setupValues) for (const k of ['nut', 'ball']) Object.assign(A.setupValues[k], old.setupValues[k] || {});
+      if (old.speed != null) $('speed').value = old.speed;
+      if (old.woodGhost) setWoodGhost(true);
+    } catch (_) { /* almacenamiento no disponible */ }
+  }
+
+  rail.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.id === 'compare') { setCompare(t.checked); updateReadouts(true); saveInputs(); return; }
+    if (t.id === 'speed') {
+      readParams();
+      $('speed-out').textContent = `×${fmtMax(params.speed, 2)}`;
+      paintRanges();
+      saveInputs();
+      return;
+    }
+    const id = ['nut', 'mode', 'setup'].includes(t.name) ? t.name : t.id;
+    if (id === 'setup') applySetup(t.value);
+    formToRig(cur);
+    if (RESET_IDS.has(id)) { rebuild(); resetAll(); } else readParams();
+    updateDesignUI();
+    updateReadouts(true);
+    saveInputs();
+  });
+  $('reroll').addEventListener('click', () => {
+    errSeed += 1;
+    errU = makeErrors(errSeed);
+    storeRig();
+    resetAll();
+    updateReadouts(true);
+  });
+
+  /* ---------- dirección en la red local ---------- */
+  (function showLan() {
+    const host = location.hostname;
+    const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+    const isLoop = host === 'localhost' || host === '127.0.0.1';
+    if (!(isLoop || isIp || host.endsWith('.local')) || !/^https?:$/.test(location.protocol)) return;
+    $('lan').hidden = false;
+    const url = `${location.protocol}//${location.host}/`;
+    $('lan-url').textContent = isLoop ? 'la IP que muestra serve.py' : url;
+    $('lan-copy').hidden = isLoop;
+    $('lan-copy').addEventListener('click', async (e) => {
+      try { await navigator.clipboard.writeText(url); e.currentTarget.textContent = 'Copiada'; }
+      catch (_) { e.currentTarget.textContent = 'Cópiala a mano'; }
+    });
+  })();
+
+  /* ---------- arranque ---------- */
+  renderNutPicker();
+  buildTicks();
+  // de partida, A con tuercas y B con las pelotas del blog
+  rigs = [makeRig('A', 'nut', 20240917), makeRig('B', 'ball', 20240931)];
+  const baseInputs = {};
+  rigRanges().forEach((el) => { baseInputs[el.id] = el.value; });
+  baseInputs.nut = 'M8';
+  baseInputs.mode = 'ruler';
+  rigs.forEach((r) => Object.assign(r.inputs, baseInputs, PRESETS[r.setup]));
+  restoreInputs();
+  readTokens();
+  for (const r of rigs) { useRig(r); rigToForm(r); rebuild(); resetSim(); storeRig(); }
+  useRig(rigs[active]);
+  rigToForm(cur);
+  showSetup();
+  readParams();
+  markSlot();
+  setCompare(compare);
+  $('cajetin-date').textContent = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  updateDesignUI();
+  setRunning(running);
+  resize();
+  updateReadouts(true);
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (running) {
+      const spd = SPEED_STEPS[+$('speed').value];
+      for (const r of rigs) withRig(r, () => { sim.target += dt * spd; advanceTo(Math.floor(sim.target / DT + 1e-9)); });
+    }
+    stepCam(now);
+    drawScene();
+    updateReadouts(false, now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
